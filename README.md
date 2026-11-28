@@ -130,6 +130,22 @@ reloaded phone shows "Tap anywhere to turn on the narrator's voice".
 
 ## Reconnecting
 
+### New versions
+
+Every build has an id, and the site serves the newest one at `/version.json`. Open phones check it
+when the page loads, every minute and whenever they come back to the page; after a deploy they show
+"A new version of the game is ready" with a **Refresh** button (safe mid-game: the phone reconnects to
+the same seat). Sound files are fetched with the build id, so a changed sound is never served stale.
+
+### Keeping sound on all game
+
+A sound that can't start on time (the phone paused its audio, or the file is still downloading)
+keeps retrying until it would be over, and tries a plain `<audio>` element if the audio engine stays
+paused. Failed downloads retry by themselves, the audio gets a silent nudge every 8 seconds so the
+phone doesn't pause it between rounds, and if a phone's clock jumps after sleeping, sounds follow the
+server's timing instead.
+
+
 Each phone saves a secret player ID per room. Screen off, tab switch, browser killed, Wi-Fi
 drop: on return it reconnects within a second or two and the server sends the full current state.
 Nobody is removed for disconnecting; others just see "away". If someone's saved ID is lost

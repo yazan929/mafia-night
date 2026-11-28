@@ -116,4 +116,9 @@ export const AR_COMMON: Record<string, string> = {
   Goal: 'الهدف',
   'Good to know': 'معلومة مهمّة',
   'Got it': 'فهمت',
+
+  /* ---------- update banner ---------- */
+  'A new version of the game is ready.': 'نسخة جديدة من اللعبة جاهزة.',
+  Refresh: 'تحديث',
+  Later: 'لاحقًا',
 };

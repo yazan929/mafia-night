@@ -6,6 +6,11 @@
 // reloads mid-game it shows a "tap for sound" banner until someone touches it.
 //
 // Narrator lines come in two languages: a phone set to Arabic plays ar_<line> instead.
+//
+// Staying audible all game: a sound that can't start on time (audio paused by the phone, file
+// not downloaded yet) keeps retrying until it's too late to make sense; downloads that fail
+// retry by themselves; the audio is nudged awake every few seconds; and if the phone's clock
+// jumped (after sleeping), timing follows the server's latest snapshot instead.
 import { useEffect, useState } from 'preact/hooks';
 import { SOUND_MS, type SoundId } from '../shared/soundLengths';
 import type { View } from '../shared/types';
@@ -15,6 +20,10 @@ let ctx: AudioContext | null = null;
 const buffers = new Map<SoundId, AudioBuffer>();
 let loading: Promise<void> | null = null;
 const played = new Set<string>();
+/** Sounds waiting for the audio to be ready: key → retry timer. */
+const pending = new Map<string, ReturnType<typeof setTimeout>>();
+/** Sound files change between versions under the same name: ask for this version's copy. */
+const soundUrl = (id: SoundId) => `/sounds/${id}.mp3?v=${__BUILD_ID__}`;
 const subs = new Set<() => void>();
 const notify = () => subs.forEach((f) => f());
 
@@ -52,21 +61,50 @@ function local(id: SoundId): SoundId {
 const wanted = () =>
   ALL_IDS.filter((id) => (getLang() === 'ar' ? !hasArabic(id) : !id.startsWith('ar_')));
 
+let retryLoad: ReturnType<typeof setTimeout> | null = null;
 function load(): Promise<void> {
   const c = getCtx();
   if (!c) return Promise.resolve();
-  loading ??= Promise.all(
+  loading ??= Promise.allSettled(
     wanted().map(async (id) => {
       if (buffers.has(id)) return;
-      const r = await fetch(`/sounds/${id}.mp3`);
+      const r = await fetch(soundUrl(id));
+      if (!r.ok) throw new Error(`${id}: ${r.status}`);
       buffers.set(id, await decode(c, await r.arrayBuffer()));
     }),
-  )
-    .then(notify)
-    .catch(() => {
-      loading = null; // try again on the next tap
-    });
+  ).then((results) => {
+    notify();
+    // Flaky Wi-Fi: fetch whatever is still missing in a few seconds, without waiting for a tap.
+    if (results.some((r) => r.status === 'rejected')) {
+      loading = null;
+      if (!retryLoad)
+        retryLoad = setTimeout(() => {
+          retryLoad = null;
+          void load();
+        }, 4000);
+    }
+  });
   return loading;
+}
+
+/** Asks a paused audio engine to start again. Browsers allow this once the page has had a tap. */
+function revive() {
+  const c = ctx;
+  if (!c || c.state === 'running' || document.visibilityState !== 'visible') return;
+  void c.resume().then(notify, () => {});
+}
+
+/** Every few seconds: wake the audio if the phone paused it, with a silent blip so the speaker
+ *  doesn't power down between rounds. */
+function keepAlive() {
+  if (document.visibilityState !== 'visible') return;
+  const c = ctx;
+  if (!c) return;
+  if (c.state !== 'running') return revive();
+  const src = c.createBufferSource();
+  src.buffer = c.createBuffer(1, 1, 22050);
+  src.connect(c.destination);
+  src.start(0);
 }
 
 /* ---------- iPhone ---------- */
@@ -154,6 +192,7 @@ function unlock() {
 }
 
 export function initSound() {
+  setInterval(keepAlive, 8000);
   // A new language needs the other narrator's files.
   onLang(() => {
     loading = null;
@@ -207,25 +246,61 @@ export function useSound(): { muted: boolean; locked: boolean } {
   return { muted, locked: !ctx || ctx.state !== 'running' };
 }
 
-/** Start `id` at server time `at` (once per key). Joins in part-way if this phone is late. */
+/** Start `id` at server time `at` (once per key). Joins in part-way if this phone is late, and
+ *  if the audio isn't ready yet it keeps trying until the sound would be over. */
 function playAt(key: string, sound: SoundId, at: number, offset: number) {
-  if (played.has(key)) return;
-  played.add(key);
+  if (played.has(key) || pending.has(key)) return;
   const id = local(sound);
   const wallStart = at - offset;
-  const late = Date.now() - wallStart;
-  if (late > Math.min(1500, SOUND_MS[id] - 300)) return; // too late to be in sync: skip it
-  if (import.meta.env.DEV) (window as unknown as { __mafiaSound?: (id: string, t: number) => void }).__mafiaSound?.(id, wallStart);
-  const c = ctx;
-  const b = buffers.get(id);
-  if (muted || !c || c.state !== 'running' || !b) return;
-  const src = c.createBufferSource();
-  src.buffer = b;
-  src.connect(c.destination);
-  const lat = (c.outputLatency || c.baseLatency || 0) * 1000;
-  const delay = -late - lat;
-  if (delay >= 0) src.start(c.currentTime + delay / 1000);
-  else src.start(0, -delay / 1000);
+  let fallbackTried = false;
+  let fallbackBusy = false;
+  const done = () => {
+    played.add(key);
+    const t = pending.get(key);
+    if (t) clearTimeout(t);
+    pending.delete(key);
+  };
+  const attempt = () => {
+    pending.delete(key);
+    if (played.has(key)) return;
+    const late = Date.now() - wallStart;
+    if (muted || late > SOUND_MS[id] - 250) return done(); // muted, or it would already be over
+    const c = ctx;
+    const b = buffers.get(id);
+    if (fallbackBusy) {
+      pending.set(key, setTimeout(attempt, 100));
+      return;
+    }
+    if (c && c.state === 'running' && b) {
+      if (import.meta.env.DEV) (window as unknown as { __mafiaSound?: (id: string, t: number) => void }).__mafiaSound?.(id, wallStart);
+      const src = c.createBufferSource();
+      src.buffer = b;
+      src.connect(c.destination);
+      const lat = (c.outputLatency || c.baseLatency || 0) * 1000;
+      const delay = -late - lat;
+      if (delay >= 0) src.start(c.currentTime + delay / 1000);
+      else src.start(0, -delay / 1000);
+      return done();
+    }
+    // Not ready: wake the audio, fetch the file, and try again in a moment.
+    revive();
+    if (!b) void load();
+    // Its moment has come and the audio engine is still paused: try a plain <audio> element,
+    // which some phones allow when the engine is stuck.
+    if (late >= 0 && !fallbackTried && (!c || c.state !== 'running')) {
+      fallbackTried = true;
+      fallbackBusy = true;
+      try {
+        const a = new Audio(soundUrl(id));
+        a.currentTime = late / 1000;
+        void a.play().then(done, () => {}).finally(() => (fallbackBusy = false));
+      } catch {
+        fallbackBusy = false;
+      }
+    }
+    pending.set(key, setTimeout(attempt, 200));
+  };
+  attempt();
 }
 
 /** The host is finding out whose phone is whose: ring now, even if this phone is muted. */
@@ -274,7 +349,12 @@ function playIfGone(v: View, offset: number) {
 }
 
 /** Called with every new snapshot from the server. */
-export function onView(v: View, offset: number) {
+export function onView(v: View, measured: number) {
+  // The measured clock offset is precise, but a phone's clock can jump after it sleeps. If the
+  // server's snapshot time disagrees by over a second, trust the snapshot.
+  const fromSnapshot = v.serverNow - Date.now();
+  const offset = Math.abs(fromSnapshot - measured) > 1000 ? fromSnapshot : measured;
+  revive();
   scheduleVoteSoon(v, offset);
   if (v.phase === 'vote' && v.vote?.at) playAt(`${v.code}:votenow:${v.vote.at}`, 'v_vote_now', v.vote.at, offset);
   // Morning reveal: the chest-opening sound, then the news.
