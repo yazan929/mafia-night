@@ -72,8 +72,8 @@ Every phone plays a narrator, all at the same moment (the server sets the start 
 phone corrects for its own clock):
 
 "Everyone, close your eyes" → **Mafia** ("Mafia, open your eyes" → they pick on the shared board,
-1 minute → 💥 AWP shot → "Mafia, close your eyes") → **Blackmailer** (shhh) → **Switcher**
-(whoosh) → **Healer** (heal sound) → **Inspector** (camera shutter; sees the answer right away) → "Everyone, open your eyes".
+1 minute → 💥 gunshot → "Mafia, close your eyes") → **Blackmailer** (its sound) → **Switcher**
+(its sound) → **Healer** (its sound) → **Inspector** (its sound; sees the answer right away) → "Everyone, open your eyes".
 The Blackmailer wakes twice: with the family, then alone.
 
 Only the role being called gets a board; every other phone shows "Eyes closed". Each role's turn
@@ -87,25 +87,12 @@ it's gone. Roles nobody was dealt are skipped.
 When everyone opens their eyes, the news appears on every phone in huge letters: the victim's
 name in red, or "NOBODY DIED!". It's a setting ("Morning reveal", on by default).
 
-The Zelda chest is optional ("Zelda chest sound first", off by default). With it on, every phone first
-plays the Zelda chest-opening sound (a little sped up) while a treasure chest shakes on screen, and
-the chest bursts open with the news when the fanfare hits.
+**Sound after a death.** Only the phone of whoever just died plays one (`disconnect.mp3`): when a
+night victim's name shows in the morning, or when someone is voted out or taken down by the Suicide.
 
-After the news (1.5 s later, or as the chest sound ends), one more sound plays: from the "someone died" list (`died_*.mp3`)
-or the "nobody died" list (`safe_*.mp3`). Each room plays a
-list in a shuffled order and repeats nothing until every sound in it has played, then reshuffles.
-A night victim's screen turns red as that sound starts.
-
-To add a sound to a list:
-
-```
-node scripts/make-sounds.mjs --add died path/to/sound.mp3
-node scripts/make-sounds.mjs --add safe path/to/sound.mp3
-```
-
-That trims the silence, evens out the loudness (8 seconds at most), saves it as
-`public/sounds/died_<name>.mp3` or `safe_<name>.mp3` and updates the lengths. Then redeploy.
-To remove one, delete its file and run `node scripts/make-sounds.mjs`.
+Two optional extras: `reveal.mp3` turns on a "chest sound first" setting (a shaking chest before the
+news, which shows `DAWN_HIT_MS` into the sound), and `died_*.mp3` / `safe_*.mp3` files play after
+the news, shuffled. Add one with `node scripts/make-sounds.mjs --add died path/to/sound.mp3` (or `safe`).
 
 ### When you die
 
@@ -216,9 +203,10 @@ MP3s in `public/sounds/` with these names:
   `pip install -U edge-tts` and ffmpeg; edit its `LINES` / `AR_LINES` to change what the narrator says).
 - Night sounds: `gunshot` (Mafia), `silence` (Blackmailer), `switch` (Switcher), `heal` (Healer),
   `inspect` (Inspector).
-- Morning: `reveal` (the optional chest sound; the news shows `DAWN_HIT_MS` in, see
-  `src/shared/types.ts`), and any number of `died_*.mp3` / `safe_*.mp3` (see above).
+- Optional: `reveal` (a chest sound before the morning news) and any number of `died_*.mp3` /
+  `safe_*.mp3` (see above).
 - `ring`: the host's "Ring phone" button.
+- `disconnect`: plays only on the phone of whoever just died.
 
 Use sounds you have the rights to. After adding or swapping files, run
 `node scripts/make-sounds.mjs` so the server knows each sound's length (`src/shared/soundLengths.ts`).

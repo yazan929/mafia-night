@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { isMafiaRole, type Phase, type View } from '../../shared/types';
+import { HAS_CHEST_SOUND, isMafiaRole, type Phase, type View } from '../../shared/types';
 import { chevron, roleName, t, tj } from '../i18n';
 import { setMuted, useSound } from '../sound';
 import { leaveRoom, roomUrl, send, toast, useApp } from '../store';
@@ -392,7 +392,7 @@ function HostMenu({ v, onClose }: { v: View; onClose: () => void }) {
         on={v.settings.dawnShow}
         onChange={(x) => send({ t: 'settings', settings: { dawnShow: x } })}
       />
-      {v.settings.dawnShow && (
+      {v.settings.dawnShow && HAS_CHEST_SOUND && (
         <Toggle
           label={t('Zelda chest sound first')}
           hint={t('A shaking chest and the Zelda jingle before the news')}

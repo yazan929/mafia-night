@@ -21,7 +21,7 @@ export const AR_DAY: Record<string, string> = {
   'Keep it secret. Tap the card to hide it.': 'احتفظ بالسرّ. اضغط على البطاقة لإخفائها.',
   'Make sure nobody is looking, then tap your card.': 'تأكّد أن لا أحد ينظر، ثم اضغط على بطاقتك.',
   'Your family:': 'عائلتك:',
-  ' (Godfather)': ' (العرّاب)',
+  ' (Godfather)': ' (زعيم المافيا)',
   'You work alone.': 'تعمل وحدك.',
   'In this game': 'في هذه اللعبة',
   'Ready ✓ · {ready}/{total}': 'جاهز ✓ · {ready}/{total}',

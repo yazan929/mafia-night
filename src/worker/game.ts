@@ -3,6 +3,7 @@ import type { SoundId } from '../shared/soundLengths';
 import {
   AFTER_SOUNDS,
   DAWN_AFTER_MS,
+  HAS_CHEST_SOUND,
   ROLE_MAX,
   SPECIAL_ROLES,
   TIMER_LIMITS,
@@ -580,7 +581,7 @@ function finishNight(s: GameState, now: number) {
   s.phase = 'dawn';
   s.timer = null;
   s.dawnAt = s.settings.dawnShow ? now + LEAD : null;
-  s.dawnChest = s.settings.dawnChest;
+  s.dawnChest = s.settings.dawnChest && HAS_CHEST_SOUND;
   s.dawnAfter = s.settings.dawnShow ? drawAfter(s, s.died.length ? 'died' : 'safe') : null;
   recordNight(s, n);
   if (endIfWon(s) || !s.settings.autoDay) return;

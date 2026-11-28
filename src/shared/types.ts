@@ -261,8 +261,12 @@ export function defaultSettings(): Settings {
 
 /** When the fanfare hits in reveal.mp3 (ms from its start): that's when the morning news shows. */
 export const DAWN_HIT_MS = 6900;
+/** The Zelda chest sound (reveal.mp3) is optional: without the file, the chest setting is hidden
+ *  and the news shows right away. */
+const REVEAL_MS = (SOUND_MS as Record<string, number>).reveal ?? 0;
+export const HAS_CHEST_SOUND = REVEAL_MS > 0;
 /** When the follow-up sound starts: just as the chest sound ends. A victim's screen turns red then. */
-export const DAWN_AFTER_MS = SOUND_MS.reveal - 150;
+export const DAWN_AFTER_MS = REVEAL_MS - 150;
 /** Sounds played after the chest sound: died_*.mp3 when someone died, safe_*.mp3 when nobody did.
  *  Each list plays in a shuffled order, with no repeats until all of it has played. */
 export type AfterKind = 'died' | 'safe';

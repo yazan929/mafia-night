@@ -18,7 +18,7 @@ export const AR_NIGHT: Record<string, string> = {
   'The Healer works their magic…': 'الطبيب يعمل سحره…',
   'Click. The Inspector takes a photo…': 'تك. المحقّق يلتقط صورة…',
   'Shhh… someone won’t be talking tomorrow.': 'ششش… أحدهم لن يتكلّم غدًا.',
-  GF: 'عرّاب',
+  GF: 'زعيم',
   BM: 'مبتزّ',
   'Close your eyes': 'أغمض عينيك',
   'Night falls on the city…': 'يحلّ الليل على المدينة…',

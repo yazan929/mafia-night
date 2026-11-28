@@ -3,6 +3,9 @@
 // Or point at a deployed copy:  BASE=https://mafia-night.<you>.workers.dev npm run sim
 const BASE = process.env.BASE || 'http://localhost:5173';
 const WS = BASE.replace(/^http/, 'ws');
+// Which optional sound files this copy has (the morning checks depend on them).
+const SOUNDS = (await import('node:fs')).readFileSync('src/shared/soundLengths.ts', 'utf8');
+const HAS_CHEST = /reveal:/.test(SOUNDS);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Poll until cond() is true (or give up after ms), so checks work over a slow network too. */
 async function until(cond, ms = 6000) {
@@ -423,14 +426,19 @@ async function rouletteGame() {
   await reach(host, bots, phaseIs('dawn'), 'dawn');
   const dw = host.v.dawn;
   check(
-    dw && dw.revealAt - dw.at === 6900 && bots.every((b) => b.v.dawn?.at === dw.at),
-    'morning reveal: every phone gets the same start time, news at the fanfare',
+    dw && dw.revealAt - dw.at === (HAS_CHEST ? 6900 : 0) && bots.every((b) => b.v.dawn?.at === dw.at),
+    HAS_CHEST
+      ? 'morning reveal: every phone gets the same start time, news at the fanfare'
+      : 'morning reveal: every phone gets the same start time; no chest sound file, so the news shows at once',
   );
   const someoneDied = host.v.died.length > 0;
-  check(
-    dw.after?.startsWith(someoneDied ? 'died_' : 'safe_') && dw.afterAt > dw.revealAt,
-    'then a sound from the ' + (someoneDied ? '"someone died"' : '"nobody died"') + ' list: ' + dw.after,
-  );
+  const list = someoneDied ? 'died_' : 'safe_';
+  if (SOUNDS.includes(`  ${list}`))
+    check(
+      dw.after?.startsWith(list) && dw.afterAt > dw.revealAt,
+      'then a sound from the ' + (someoneDied ? '"someone died"' : '"nobody died"') + ' list: ' + dw.after,
+    );
+  else check(dw.after === null, 'no ' + list + '* sound files: nothing extra plays after the news');
   check(true, 'night 1 done');
 
   // Day 1: vote the healer out (if the mafia didn't get them), so night 2 has no healer.

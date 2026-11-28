@@ -2,7 +2,7 @@
 // See ar.ts for the shared word list.
 export const AR_ROOM: Record<string, string> = {
   /* ---------- top bar: phase names ---------- */
-  Lobby: 'الردهة',
+  Lobby: 'غرفة الانتظار',
   'Your role': 'دورك',
   'Night {n}': 'الليلة {n}',
   'Morning {n}': 'صباح اليوم {n}',
@@ -82,8 +82,8 @@ export const AR_ROOM: Record<string, string> = {
   'Make host': 'اجعله المضيف',
   'Remove {name}? If they’re alive, they die and leave the game.': 'إزالة {name}؟ إن كان حيًّا فسيموت ويغادر اللعبة.',
   Kick: 'طرد',
-  'End this game and go back to the lobby?': 'إنهاء هذه اللعبة والعودة إلى الردهة؟',
-  'End game → lobby': 'إنهاء اللعبة ← الردهة',
+  'End this game and go back to the lobby?': 'إنهاء هذه اللعبة والعودة إلى غرفة الانتظار؟',
+  'End game → lobby': 'إنهاء اللعبة ← غرفة الانتظار',
   'Leave this room? Hosting passes to someone else.': 'مغادرة هذه الغرفة؟ ستنتقل الاستضافة إلى شخص آخر.',
   'Leave room': 'غادر الغرفة',
   Close: 'إغلاق',

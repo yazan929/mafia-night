@@ -1,9 +1,9 @@
 // The Arabic dictionary: English UI text → Arabic. Split by screen so it's easy to find things.
 //
 // Word list, so every screen says it the same way:
-//   Mafia مافيا (the family: عائلة المافيا) · Godfather العرّاب · Blackmailer المبتزّ · Healer الطبيب
+//   Mafia مافيا (the family: عائلة المافيا) · Godfather زعيم المافيا · Blackmailer المبتزّ · Healer الطبيب
 //   Inspector المحقّق · Switcher المبدِّل · Suicide الانتحاري · Jester المهرّج · Civilian مواطن
-//   Town أهل المدينة · Host المضيف · Room الغرفة · Room code رمز الغرفة · Player لاعب
+//   Town أهل المدينة · Host المضيف · Room الغرفة · Lobby غرفة الانتظار · Room code رمز الغرفة · Player لاعب
 //   Night الليلة / الليل · Day النهار / اليوم · Morning الصباح · Vote التصويت / صوّت
 //   Skip (a vote) لا أحد · Revote إعادة التصويت · Out أخرِجوه · Spare اعفُوا عنه · Defense الدفاع
 //   Verdict الحكم · Lock in تثبيت · Silenced مُسكَت · Template قالب · Game over انتهت اللعبة
@@ -24,7 +24,7 @@ export const AR_ROLES: Record<Role, Pick<RoleInfo, 'name' | 'tagline' | 'ability
     ability: 'كلّ ليلة، صوّت مع عائلتك على من يموت. ترى من يختار شركاؤك. التعادل تحسمه الروليت.',
   },
   godfather: {
-    name: 'العرّاب',
+    name: 'زعيم المافيا',
     tagline: 'لا أحد يلمسني.',
     ability: 'تصوّت مع المافيا كلّ ليلة. وحين يحقّق المحقّق معك، تظهر بريئًا.',
   },
@@ -36,7 +36,7 @@ export const AR_ROLES: Record<Role, Pick<RoleInfo, 'name' | 'tagline' | 'ability
   inspector: {
     name: 'المحقّق',
     tagline: 'الحقيقة تترك بصمات.',
-    ability: 'كلّ ليلة، حقّق مع لاعب واحد واعرف فورًا إن كان من المافيا. العرّاب يخدعك.',
+    ability: 'كلّ ليلة، حقّق مع لاعب واحد واعرف فورًا إن كان من المافيا. زعيم المافيا يخدعك.',
   },
   blackmailer: {
     name: 'المبتزّ',

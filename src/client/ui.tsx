@@ -238,14 +238,132 @@ export function RoleCounts({ v, n }: { v: View; n?: number }) {
   return (
     <div class="role-counts">
       {items.map(([role, c]) => (
-        <span class="rcount" style={`--accent:${ROLE_COLOR[role]}`}>
+        <button type="button" class="rcount" style={`--accent:${ROLE_COLOR[role]}`} onClick={() => openRoleGuide(role)}>
           <span class="rc-thumb">
             <RoleArt role={role} thumb />
           </span>
           {c}× {roleName(role)}
-        </span>
+        </button>
       ))}
     </div>
+  );
+}
+
+/* ---------- tap a role: what it does, in a few plain lines ---------- */
+
+/** The plain-words guide for a role: what it does at night, and how it wins. */
+function guide(r: Role): { night: string; goal: string; notes: string[] } {
+  const townGoal = t('Win when every mafia player is out.');
+  const mafiaGoal = t('Win when the mafia are as many as everyone else.');
+  switch (r) {
+    case 'mafia':
+      return {
+        night: t('Wake up with the mafia and choose together who to kill.'),
+        goal: mafiaGoal,
+        notes: [t('If the mafia pick different people, a roulette decides.')],
+      };
+    case 'godfather':
+      return {
+        night: t('Wake up with the mafia and choose together who to kill.'),
+        goal: mafiaGoal,
+        notes: [t('If the Inspector checks you, you show as NOT mafia.')],
+      };
+    case 'blackmailer':
+      return {
+        night: t('Choose the victim with the mafia, then wake up again alone and pick one player to silence.'),
+        goal: mafiaGoal,
+        notes: [t('The silenced player can’t talk the next day, but can still vote.'), t('The Inspector sees you as mafia.')],
+      };
+    case 'healer':
+      return {
+        night: t('Pick one player to protect. If the mafia attack them, they survive.'),
+        goal: townGoal,
+        notes: [t('You can protect yourself.')],
+      };
+    case 'inspector':
+      return {
+        night: t('Pick one player and see right away if they are mafia or not.'),
+        goal: townGoal,
+        notes: [t('Only you see the answer.'), t('The Godfather shows as NOT mafia.')],
+      };
+    case 'switcher':
+      return {
+        night: t('Pick two players to swap. Anything aimed at one hits the other: kill, protection, investigation, silence.'),
+        goal: townGoal,
+        notes: [t('The swap only lasts that night.')],
+      };
+    case 'suicide':
+      return {
+        night: t('Nothing. You sleep.'),
+        goal: townGoal,
+        notes: [t('If the town votes you out, you pick one player to take out with you.')],
+      };
+    case 'jester':
+      return {
+        night: t('Nothing. You sleep.'),
+        goal: t('Get the town to vote you out. Then you win alone and the game ends.'),
+        notes: [t('Getting killed at night doesn’t count.')],
+      };
+    case 'civilian':
+      return {
+        night: t('Nothing. You sleep.'),
+        goal: townGoal,
+        notes: [t('In the day, talk, find the mafia and vote them out.')],
+      };
+  }
+}
+
+export function RoleGuide({ role }: { role: Role }) {
+  const info = roleInfo(role);
+  const g = guide(role);
+  return (
+    <div class="role-guide" style={`--accent:${ROLE_COLOR[role]}`}>
+      <div class="rg-head">
+        <span class="rg-thumb">
+          <RoleArt role={role} thumb />
+        </span>
+        <span>
+          <h2>{info.name}</h2>
+          <span class={cls('team', info.team)}>{teamName(info.team)}</span>
+        </span>
+      </div>
+      <dl>
+        <dt>{t('At night')}</dt>
+        <dd>{g.night}</dd>
+        <dt>{t('Goal')}</dt>
+        <dd>{g.goal}</dd>
+        {g.notes.length > 0 && <dt>{t('Good to know')}</dt>}
+        {g.notes.map((n) => (
+          <dd>• {n}</dd>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+let guideRole: Role | null = null;
+const guideSubs = new Set<() => void>();
+/** Opens the explanation for a role on this phone. */
+export function openRoleGuide(r: Role | null) {
+  guideRole = r;
+  guideSubs.forEach((f) => f());
+}
+/** Mounted once in the app: shows the role explanation someone tapped. */
+export function RoleGuideModal() {
+  const [, set] = useState(0);
+  useEffect(() => {
+    const f = () => set((n) => n + 1);
+    guideSubs.add(f);
+    return () => void guideSubs.delete(f);
+  }, []);
+  if (!guideRole) return null;
+  return (
+    <Modal onClose={() => openRoleGuide(null)}>
+      <RoleGuide role={guideRole} />
+      <button class="btn" onClick={() => openRoleGuide(null)}>
+        {t('Got it')}
+      </button>
+    </Modal>
   );
 }
 

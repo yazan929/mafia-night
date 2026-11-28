@@ -257,6 +257,22 @@ function scheduleVoteSoon(v: View, offset: number) {
   soon = { key, t: setTimeout(() => playAt(key, 'v_vote_soon', at, offset), Math.max(0, wait)) };
 }
 
+/** "He disconnected": only on the phone of whoever just died (killed at night, voted out, or
+ *  taken down by the Suicide), when their death shows. */
+function playIfGone(v: View, offset: number) {
+  const tag = `${v.code}:gone:`;
+  if (v.phase === 'lobby') {
+    for (const k of [...played]) if (k.startsWith(tag)) played.delete(k); // a new game starts over
+    return;
+  }
+  if (v.phase === 'dawn' && v.died?.includes(v.me)) {
+    playAt(`${tag}dawn:${v.round}`, 'disconnect', v.dawn ? v.dawn.afterAt : v.serverNow, offset);
+  }
+  if (v.phase === 'verdict' && (v.verdict?.out === v.me || v.verdict?.taken === v.me)) {
+    playAt(`${tag}verdict:${v.round}`, 'disconnect', v.serverNow, offset);
+  }
+}
+
 /** Called with every new snapshot from the server. */
 export function onView(v: View, offset: number) {
   scheduleVoteSoon(v, offset);
@@ -265,10 +281,11 @@ export function onView(v: View, offset: number) {
   // Keys carry the server start time: a new game in the same room starts again at
   // round 1, step 0, and those sounds must not count as already played.
   if (v.phase === 'dawn' && v.dawn) {
-    if (v.dawn.chest) playAt(`${v.code}:dawn:${v.dawn.at}`, 'reveal', v.dawn.at, offset);
+    if (v.dawn.chest) playAt(`${v.code}:dawn:${v.dawn.at}`, 'reveal' as SoundId, v.dawn.at, offset);
     // Then a sound from the "someone died" or "nobody died" list.
     if (v.dawn.after) playAt(`${v.code}:after:${v.dawn.at}`, v.dawn.after, v.dawn.afterAt, offset);
   }
+  playIfGone(v, offset);
   const st = v.phase === 'night' ? v.night?.step : null;
   if (!st) return;
   const key = `${v.code}:${st.seq}:${st.at}`;

@@ -88,4 +88,32 @@ export const AR_COMMON: Record<string, string> = {
   'No template with that id.': 'لا يوجد قالب بهذا المعرّف.',
   'Something went wrong. Try again.': 'حدث خطأ ما. حاول مرّة أخرى.',
   'No free room codes, try again.': 'لا توجد رموز غرف متاحة، حاول مرّة أخرى.',
+
+  /* ---------- tap a role: the explanation ---------- */
+  'Win when every mafia player is out.': 'تفوز عندما يخرج كلّ أفراد المافيا.',
+  'Win when the mafia are as many as everyone else.': 'تفوز عندما يصبح عدد المافيا مساويًا لعدد الباقين.',
+  'Wake up with the mafia and choose together who to kill.': 'تستيقظ مع المافيا وتختارون معًا من تقتلون.',
+  'If the mafia pick different people, a roulette decides.': 'إذا اختار أفراد المافيا أشخاصًا مختلفين، تحسم الروليت.',
+  'If the Inspector checks you, you show as NOT mafia.': 'إذا حقّق المحقّق معك، تظهر «ليس مافيا».',
+  'Choose the victim with the mafia, then wake up again alone and pick one player to silence.':
+    'تختار الضحية مع المافيا، ثم تستيقظ وحدك مرّة ثانية وتختار لاعبًا تُسكته.',
+  'The silenced player can’t talk the next day, but can still vote.': 'اللاعب المُسكَت لا يتكلّم في اليوم التالي، لكنه يصوّت.',
+  'The Inspector sees you as mafia.': 'المحقّق يراك من المافيا.',
+  'Pick one player to protect. If the mafia attack them, they survive.': 'اختر لاعبًا تحميه. إذا هاجمته المافيا، ينجو.',
+  'You can protect yourself.': 'يمكنك أن تحمي نفسك.',
+  'Pick one player and see right away if they are mafia or not.': 'اختر لاعبًا واعرف فورًا إن كان من المافيا أم لا.',
+  'Only you see the answer.': 'أنت وحدك ترى النتيجة.',
+  'The Godfather shows as NOT mafia.': 'زعيم المافيا يظهر «ليس مافيا».',
+  'Pick two players to swap. Anything aimed at one hits the other: kill, protection, investigation, silence.':
+    'اختر لاعبَين تبدّل بينهما. ما يُوجَّه إلى أحدهما يصيب الآخر: القتل والحماية والتحقيق والإسكات.',
+  'The swap only lasts that night.': 'التبديل لتلك الليلة فقط.',
+  'Nothing. You sleep.': 'لا شيء. أنت نائم.',
+  'If the town votes you out, you pick one player to take out with you.': 'إذا صوّت أهل المدينة لإخراجك، تختار لاعبًا يخرج معك.',
+  'Get the town to vote you out. Then you win alone and the game ends.': 'اجعل أهل المدينة يصوّتون لإخراجك. عندها تفوز وحدك وتنتهي اللعبة.',
+  'Getting killed at night doesn’t count.': 'إذا قُتلت في الليل فلا تفوز.',
+  'In the day, talk, find the mafia and vote them out.': 'في النهار، تكلّم واكشف المافيا وصوّت لإخراجهم.',
+  'At night': 'في الليل',
+  Goal: 'الهدف',
+  'Good to know': 'معلومة مهمّة',
+  'Got it': 'فهمت',
 };

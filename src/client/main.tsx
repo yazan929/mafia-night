@@ -4,6 +4,7 @@ import { Connecting, Gone, Home, JoinRoom, Pending } from './screens/Home';
 import { Room } from './screens/Room';
 import { useLang } from './i18n';
 import { initSound } from './sound';
+import { RoleGuideModal } from './ui';
 import { bootFromUrl, useApp } from './store';
 import './styles.css';
 
@@ -38,6 +39,7 @@ function App() {
   return (
     <>
       {screen}
+      <RoleGuideModal />
       {st.toast && (
         <div class="toast" key={st.toast.id}>
           {st.toast.text}

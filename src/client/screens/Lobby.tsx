@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { renderSVG } from 'uqr';
 import {
+  HAS_CHEST_SOUND,
   ROLE_MAX,
   SPECIAL_ROLES,
   TIMER_LIMITS,
@@ -15,7 +16,7 @@ import {
 import { ROLE_COLOR, RoleArt } from '../art';
 import { roleInfo, roleName, t } from '../i18n';
 import { leaveRoom, roomUrl, send, toast } from '../store';
-import { ActionBar, Avatar, cls, DeviceLine, fmt, HostTools, Stepper, TieRulePicker, Toggle } from '../ui';
+import { ActionBar, Avatar, cls, DeviceLine, fmt, HostTools, openRoleGuide, Stepper, TieRulePicker, Toggle } from '../ui';
 import { TemplatesCard } from './Templates';
 
 const setSettings = (settings: Partial<Settings>) => send({ t: 'settings', settings });
@@ -119,22 +120,26 @@ export function Lobby({ v }: { v: View }) {
         <div class="roles-cfg">
           {SPECIAL_ROLES.map((r) => (
             <div class="role-row" style={`--accent:${ROLE_COLOR[r]}`}>
-              <span class="rr-thumb">
+              <span class="rr-thumb" onClick={() => openRoleGuide(r)}>
                 <RoleArt role={r} thumb />
               </span>
-              <span class="rr-name">
-                <b>{roleName(r)}</b>
+              <span class="rr-name" onClick={() => openRoleGuide(r)}>
+                <b>
+                  {roleName(r)} <i class="rr-info">ⓘ</i>
+                </b>
                 <small>{roleInfo(r).tagline}</small>
               </span>
               <Stepper value={counts[r]} min={0} max={ROLE_MAX[r]} disabled={!isHost} onChange={(x) => setCount(r, x)} />
             </div>
           ))}
           <div class="role-row" style={`--accent:${ROLE_COLOR.civilian}`}>
-            <span class="rr-thumb">
+            <span class="rr-thumb" onClick={() => openRoleGuide('civilian')}>
               <RoleArt role="civilian" thumb />
             </span>
-            <span class="rr-name">
-              <b>{roleName('civilian')}</b>
+            <span class="rr-name" onClick={() => openRoleGuide('civilian')}>
+              <b>
+                {roleName('civilian')} <i class="rr-info">ⓘ</i>
+              </b>
               <small>{t('Everyone else')}</small>
             </span>
             <div class="stepper">
@@ -161,7 +166,7 @@ export function Lobby({ v }: { v: View }) {
           disabled={!isHost}
           onChange={(x) => setSettings({ dawnShow: x })}
         />
-        {s.dawnShow && (
+        {s.dawnShow && HAS_CHEST_SOUND && (
           <Toggle
             label={t('Zelda chest sound first')}
             hint={t('A shaking chest and the Zelda jingle before the news')}

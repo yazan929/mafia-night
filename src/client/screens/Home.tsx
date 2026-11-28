@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
 import { ALL_ROLES } from '../../shared/types';
 import { RoleArt } from '../art';
-import { t, tj, useLang } from '../i18n';
+import { roleName, t, tj, useLang } from '../i18n';
 import { createRoom, enterRoom, goHome, joinWithName, lastName, saveName, useApp } from '../store';
-import { LangToggle } from '../ui';
+import { LangToggle, openRoleGuide } from '../ui';
 
 export function Logo({ small }: { small?: boolean }) {
   return (
@@ -26,11 +26,11 @@ export function Logo({ small }: { small?: boolean }) {
 
 function RoleStrip() {
   return (
-    <div class="role-strip" aria-hidden="true">
+    <div class="role-strip">
       {ALL_ROLES.map((r) => (
-        <div class="rs-item">
+        <button type="button" class="rs-item" onClick={() => openRoleGuide(r)} aria-label={roleName(r)}>
           <RoleArt role={r} thumb />
-        </div>
+        </button>
       ))}
     </div>
   );
