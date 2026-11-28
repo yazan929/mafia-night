@@ -14,7 +14,7 @@ export const SOUND_MS = {
   ar_v_switcher_open: 6390,
   ar_v_vote_now: 1333,
   ar_v_vote_soon: 4485,
-  disconnect: 2350,
+  death: 2719,
   gunshot: 2100,
   heal: 1500,
   inspect: 800,

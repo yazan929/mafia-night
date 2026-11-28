@@ -87,7 +87,7 @@ it's gone. Roles nobody was dealt are skipped.
 When everyone opens their eyes, the news appears on every phone in huge letters: the victim's
 name in red, or "NOBODY DIED!". It's a setting ("Morning reveal", on by default).
 
-**Sound after a death.** Only the phone of whoever just died plays one (`disconnect.mp3`): when a
+**Sound after a death.** Only the phone of whoever just died plays one (`death.mp3`): when a
 night victim's name shows in the morning, or when someone is voted out or taken down by the Suicide.
 
 Two optional extras: `reveal.mp3` turns on a "chest sound first" setting (a shaking chest before the
@@ -206,7 +206,7 @@ MP3s in `public/sounds/` with these names:
 - Optional: `reveal` (a chest sound before the morning news) and any number of `died_*.mp3` /
   `safe_*.mp3` (see above).
 - `ring`: the host's "Ring phone" button.
-- `disconnect`: plays only on the phone of whoever just died.
+- `death`: plays only on the phone of whoever just died.
 
 Use sounds you have the rights to. After adding or swapping files, run
 `node scripts/make-sounds.mjs` so the server knows each sound's length (`src/shared/soundLengths.ts`).

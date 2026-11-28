@@ -257,7 +257,7 @@ function scheduleVoteSoon(v: View, offset: number) {
   soon = { key, t: setTimeout(() => playAt(key, 'v_vote_soon', at, offset), Math.max(0, wait)) };
 }
 
-/** "He disconnected": only on the phone of whoever just died (killed at night, voted out, or
+/** The Mario death tune: only on the phone of whoever just died (killed at night, voted out, or
  *  taken down by the Suicide), when their death shows. */
 function playIfGone(v: View, offset: number) {
   const tag = `${v.code}:gone:`;
@@ -266,10 +266,10 @@ function playIfGone(v: View, offset: number) {
     return;
   }
   if (v.phase === 'dawn' && v.died?.includes(v.me)) {
-    playAt(`${tag}dawn:${v.round}`, 'disconnect', v.dawn ? v.dawn.afterAt : v.serverNow, offset);
+    playAt(`${tag}dawn:${v.round}`, 'death', v.dawn ? v.dawn.afterAt : v.serverNow, offset);
   }
   if (v.phase === 'verdict' && (v.verdict?.out === v.me || v.verdict?.taken === v.me)) {
-    playAt(`${tag}verdict:${v.round}`, 'disconnect', v.serverNow, offset);
+    playAt(`${tag}verdict:${v.round}`, 'death', v.serverNow, offset);
   }
 }
 
