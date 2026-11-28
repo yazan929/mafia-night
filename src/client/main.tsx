@@ -1,0 +1,50 @@
+import { render } from 'preact';
+import { useEffect } from 'preact/hooks';
+import { Connecting, Gone, Home, JoinRoom, Pending } from './screens/Home';
+import { Room } from './screens/Room';
+import { initSound } from './sound';
+import { bootFromUrl, useApp } from './store';
+import './styles.css';
+
+function App() {
+  const st = useApp();
+  useEffect(() => {
+    const onPop = () => bootFromUrl();
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  let screen;
+  switch (st.screen) {
+    case 'home':
+      screen = <Home />;
+      break;
+    case 'join':
+      screen = <JoinRoom />;
+      break;
+    case 'pending':
+      screen = <Pending />;
+      break;
+    case 'gone':
+      screen = <Gone />;
+      break;
+    case 'room':
+      screen = st.view ? <Room /> : <Connecting />;
+      break;
+    default:
+      screen = <Connecting />;
+  }
+  return (
+    <>
+      {screen}
+      {st.toast && (
+        <div class="toast" key={st.toast.id}>
+          {st.toast.text}
+        </div>
+      )}
+    </>
+  );
+}
+
+initSound();
+bootFromUrl();
+render(<App />, document.getElementById('app')!);

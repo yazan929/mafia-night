@@ -1,0 +1,12 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+*.log
+# Sound files aren't part of this repo (see README → Sounds).
+public/sounds/
+*.mp3
+*.wav
+*.ogg
+*.m4a
+demo/

@@ -1,0 +1,10 @@
+{
+  // The short address, https://ogsmafia.pages.dev (Cloudflare Pages, free).
+  // It serves the same website files and forwards /api/* (creating rooms and the game's
+  // WebSockets) to the mafia-night Worker, so both addresses open the same rooms.
+  // Deploy from this folder after the Worker: npx wrangler pages deploy --branch main
+  "name": "ogsmafia",
+  "pages_build_output_dir": "../dist/client",
+  "compatibility_date": "2025-10-01",
+  "services": [{ "binding": "GAME", "service": "mafia-night" }]
+}
