@@ -1,14 +1,25 @@
 import { useState } from 'preact/hooks';
 import { ALL_ROLES } from '../../shared/types';
 import { RoleArt } from '../art';
+import { t, tj, useLang } from '../i18n';
 import { createRoom, enterRoom, goHome, joinWithName, lastName, saveName, useApp } from '../store';
+import { LangToggle } from '../ui';
 
 export function Logo({ small }: { small?: boolean }) {
   return (
     <div class={small ? 'logo small' : 'logo'}>
-      <span class="logo-top">THE</span>
-      <span class="logo-main">MAFIA</span>
-      <span class="logo-sub">NIGHT</span>
+      {useLang() === 'ar' ? (
+        <>
+          <span class="logo-top">ليلة</span>
+          <span class="logo-main">المافيا</span>
+        </>
+      ) : (
+        <>
+          <span class="logo-top">THE</span>
+          <span class="logo-main">MAFIA</span>
+          <span class="logo-sub">NIGHT</span>
+        </>
+      )}
     </div>
   );
 }
@@ -36,14 +47,14 @@ export function Home() {
 
   const create = async () => {
     const n = name.trim();
-    if (!n) return setErr('Type your name first.');
+    if (!n) return setErr(t('Type your name first.'));
     setBusy(true);
     setErr('');
     try {
       saveName(n);
       await createRoom(n);
     } catch {
-      setErr("Couldn't create a room. Check your connection and try again.");
+      setErr(t("Couldn't create a room. Check your connection and try again."));
     }
     setBusy(false);
   };
@@ -51,8 +62,8 @@ export function Home() {
   const join = () => {
     const c = code.trim().toUpperCase();
     const n = name.trim();
-    if (!/^[A-Z]{4}$/.test(c)) return setErr('Room codes are 4 letters.');
-    if (!n) return setErr('Type your name first.');
+    if (!/^[A-Z]{4}$/.test(c)) return setErr(t('Room codes are 4 letters.'));
+    if (!n) return setErr(t('Type your name first.'));
     saveName(n);
     history.pushState(null, '', '/' + c + location.search);
     enterRoom(c, n);
@@ -60,16 +71,17 @@ export function Home() {
 
   return (
     <div class="home">
+      <LangToggle class="corner" />
       <Logo />
-      <p class="lead">The city sleeps. The family doesn’t.</p>
+      <p class="lead">{t('The city sleeps. The family doesn’t.')}</p>
       <RoleStrip />
       <div class="home-form">
         <label class="field">
-          <span>Your name</span>
+          <span>{t('Your name')}</span>
           <input
             value={name}
             maxLength={16}
-            placeholder="e.g. Fadel"
+            placeholder={t('e.g. Fadel')}
             autocomplete="nickname"
             onInput={(e) => {
               setName(inputValue(e));
@@ -80,7 +92,7 @@ export function Home() {
         </label>
         {mode === 'join' && (
           <label class="field">
-            <span>Room code</span>
+            <span>{t('Room code')}</span>
             <input
               class="code-input"
               value={code}
@@ -101,25 +113,25 @@ export function Home() {
           {mode === 'menu' ? (
             <>
               <button class="btn primary" onClick={create} disabled={busy}>
-                {busy ? 'Creating…' : 'Create a room'}
+                {busy ? t('Creating…') : t('Create a room')}
               </button>
               <button class="btn" onClick={() => setMode('join')}>
-                Join with a code
+                {t('Join with a code')}
               </button>
             </>
           ) : (
             <>
               <button class="btn primary" onClick={join}>
-                Join room
+                {t('Join room')}
               </button>
               <button class="btn ghost" onClick={() => setMode('menu')}>
-                Back
+                {t('Back')}
               </button>
             </>
           )}
         </div>
       </div>
-      <p class="foot">Scan the host’s QR code to join instantly.</p>
+      <p class="foot">{t('Scan the host’s QR code to join instantly.')}</p>
     </div>
   );
 }
@@ -137,30 +149,29 @@ export function JoinRoom() {
   };
   return (
     <div class="home">
+      <LangToggle class="corner" />
       <Logo small />
-      <div class="join-code">
-        Room <b>{code}</b>
-      </div>
+      <div class="join-code">{tj('Room {code}', { code: <b>{code}</b> })}</div>
       <div class="home-form">
         <label class="field">
-          <span>Your name</span>
+          <span>{t('Your name')}</span>
           <input
             value={name}
             maxLength={16}
-            placeholder="e.g. Fadel"
+            placeholder={t('e.g. Fadel')}
             autocomplete="nickname"
             autofocus
             onInput={(e) => setName(inputValue(e))}
             onKeyDown={(e) => e.key === 'Enter' && go()}
           />
         </label>
-        {joinError && <p class="error">{joinError}</p>}
+        {joinError && <p class="error">{t(joinError)}</p>}
         <div class="stack">
           <button class="btn primary" onClick={go} disabled={!name.trim() || sent}>
-            {sent ? 'Joining…' : 'Join the game'}
+            {sent ? t('Joining…') : t('Join the game')}
           </button>
           <button class="btn ghost" onClick={goHome}>
-            Back to home
+            {t('Back to home')}
           </button>
         </div>
       </div>
@@ -173,10 +184,10 @@ export function Pending() {
     <div class="home center">
       <Logo small />
       <div class="spinner" />
-      <h2>Asking the host to let you back in…</h2>
-      <p class="muted">That name is already in this room, so the host has to confirm it’s really you.</p>
+      <h2>{t('Asking the host to let you back in…')}</h2>
+      <p class="muted">{t('That name is already in this room, so the host has to confirm it’s really you.')}</p>
       <button class="btn ghost" onClick={goHome}>
-        Cancel
+        {t('Cancel')}
       </button>
     </div>
   );
@@ -187,9 +198,9 @@ export function Gone() {
   return (
     <div class="home center">
       <Logo small />
-      <h2>{goneReason ?? 'Disconnected.'}</h2>
+      <h2>{goneReason ? t(goneReason) : t('Disconnected.')}</h2>
       <button class="btn primary" onClick={goHome}>
-        Back to home
+        {t('Back to home')}
       </button>
     </div>
   );
@@ -200,7 +211,7 @@ export function Connecting() {
     <div class="home center">
       <Logo small />
       <div class="spinner" />
-      <p class="muted">Connecting…</p>
+      <p class="muted">{t('Connecting…')}</p>
     </div>
   );
 }

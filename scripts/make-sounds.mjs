@@ -13,6 +13,8 @@
 //
 // Voices come from Microsoft's neural TTS via the edge-tts tool (pip install edge-tts).
 // Needs ffmpeg/ffprobe on PATH. Edit LINES below to change what the narrator says.
+// Every line also has an Arabic version (AR_LINES, saved as ar_<name>.mp3): phones set to
+// Arabic play those instead. The server times the night by whichever version is longer.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,7 +22,9 @@ import { basename, join } from 'node:path';
 
 const OUT = 'public/sounds';
 const VOICE = process.env.VOICE || 'en-US-ChristopherNeural';
-const EDGE = process.env.EDGE_TTS || 'edge-tts';
+const AR_VOICE = process.env.AR_VOICE || 'ar-SA-HamedNeural';
+// The edge-tts command, or the Python module if the command isn't on PATH.
+const EDGE = process.env.EDGE_TTS ? [process.env.EDGE_TTS] : ['python', '-m', 'edge_tts'];
 
 export const LINES = {
   v_night: 'Night falls on the city. Everyone, close your eyes.',
@@ -37,6 +41,23 @@ export const LINES = {
   v_morning: 'Everyone, open your eyes.',
   v_vote_soon: 'Ten seconds left. Get ready to vote.',
   v_vote_now: 'Vote now!',
+};
+
+export const AR_LINES = {
+  v_night: 'حَلَّ اللَّيْلُ على المدينة. الجميع، أَغْمِضوا أعينَكم.',
+  v_mafia_open: 'المافيا، افْتَحوا أعينَكم. اختاروا ضحيّتَكم.',
+  v_mafia_close: 'المافيا، أَغْمِضوا أعينَكم.',
+  v_healer_open: 'أيُّها الطبيب، افْتَحْ عينَيْك. اخْتَرْ مَن تُنقِذُه.',
+  v_healer_close: 'أيُّها الطبيب، أَغْمِضْ عينَيْك.',
+  v_inspector_open: 'أيُّها المحقِّق، افْتَحْ عينَيْك. اخْتَرْ مَن تُحقِّقُ معه.',
+  v_inspector_close: 'أيُّها المحقِّق، أَغْمِضْ عينَيْك.',
+  v_switcher_open: 'أيُّها المُبدِّل، افْتَحْ عينَيْك. اخْتَرْ لاعبَيْن لتُبدِّلَ بينهما.',
+  v_switcher_close: 'أيُّها المُبدِّل، أَغْمِضْ عينَيْك.',
+  v_blackmailer_open: 'أيُّها المُبتزّ، افْتَحْ عينَيْك. اخْتَرْ مَن تُسْكِتُه.',
+  v_blackmailer_close: 'أيُّها المُبتزّ، أَغْمِضْ عينَيْك.',
+  v_morning: 'الجميع، افْتَحوا أعينَكم.',
+  v_vote_soon: 'بَقِيَتْ عَشْرُ ثوانٍ. استعدّوا للتصويت.',
+  v_vote_now: 'صَوِّتوا الآن!',
 };
 
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
@@ -69,10 +90,14 @@ if (addAt > 0) {
 const onlyNew = process.argv.includes('--new-voices');
 if (process.argv.includes('--voices') || onlyNew) {
   const tmp = mkdtempSync(join(tmpdir(), 'mafia-tts-'));
-  for (const [id, text] of Object.entries(LINES)) {
+  const all = [
+    ...Object.entries(LINES).map(([id, text]) => [id, text, VOICE]),
+    ...Object.entries(AR_LINES).map(([id, text]) => [`ar_${id}`, text, AR_VOICE]),
+  ];
+  for (const [id, text, voice] of all) {
     if (onlyNew && existsSync(join(OUT, `${id}.mp3`))) continue;
     const raw = join(tmp, `${id}.mp3`);
-    run(EDGE, ['--voice', VOICE, '--rate=-8%', '--pitch=-6Hz', '--text', text, '--write-media', raw]);
+    run(EDGE[0], [...EDGE.slice(1), '--voice', voice, '--rate=-8%', '--pitch=-6Hz', '--text', text, '--write-media', raw]);
     // Trim silence at both ends, a touch of room echo for the noir feel, even loudness.
     const af = [
       'silenceremove=start_periods=1:start_threshold=-50dB',

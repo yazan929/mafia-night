@@ -8,7 +8,8 @@
     "build": "vite build",
     "typecheck": "wrangler types && tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json",
     "deploy": "vite build && wrangler deploy && node scripts/deploy-pages.mjs",
-    "sim": "node scripts/sim.mjs"
+    "sim": "node scripts/sim.mjs",
+    "i18n": "node scripts/check-i18n.mjs"
   },
   "dependencies": {
     "preact": "^11.2.0",

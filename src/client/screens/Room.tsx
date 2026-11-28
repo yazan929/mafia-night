@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { ROLE_INFO, isMafiaRole, type Phase, type View } from '../../shared/types';
+import { isMafiaRole, type Phase, type View } from '../../shared/types';
+import { chevron, roleName, t, tj } from '../i18n';
 import { setMuted, useSound } from '../sound';
 import { leaveRoom, roomUrl, send, toast, useApp } from '../store';
 import {
@@ -8,6 +9,7 @@ import {
   Modal,
   RoleCard,
   TieRulePicker,
+  LangToggle,
   Toggle,
   alive,
   cls,
@@ -25,40 +27,53 @@ import { Night } from './Night';
 const PHASE_LABEL = (v: View): string => {
   switch (v.phase) {
     case 'lobby':
-      return 'Lobby';
+      return t('Lobby');
     case 'reveal':
-      return 'Your role';
+      return t('Your role');
     case 'night':
-      return `Night ${v.round}`;
+      return t('Night {n}', { n: v.round });
     case 'dawn':
-      return `Morning ${v.round}`;
+      return t('Morning {n}', { n: v.round });
     case 'day':
-      return `Day ${v.round}`;
+      return t('Day {n}', { n: v.round });
     case 'vote':
-      return v.vote?.judgment ? 'Final vote' : `Vote · Day ${v.round}`;
+      return v.vote?.judgment ? t('Final vote') : t('Vote · Day {n}', { n: v.round });
     case 'defense':
-      return 'Defense';
+      return t('Defense');
     case 'tie':
-      return 'Tie';
+      return t('Tie');
     case 'suicide':
-      return 'Last revenge';
+      return t('Last revenge');
     case 'verdict':
-      return 'Verdict';
+      return t('Verdict');
     case 'gameover':
-      return 'Game over';
+      return t('Game over');
   }
 };
 
-const NEXT_LABEL: Partial<Record<Phase, string>> = {
-  reveal: 'Start night',
-  night: 'Skip',
-  dawn: 'Start day',
-  day: 'Start vote',
-  vote: 'Close vote',
-  defense: 'Next speaker',
-  suicide: 'Random pick',
-  verdict: 'Next night',
-  gameover: 'New game',
+const NEXT_LABEL = (p: Phase): string | undefined => {
+  switch (p) {
+    case 'reveal':
+      return t('Start night');
+    case 'night':
+      return t('Skip');
+    case 'dawn':
+      return t('Start day');
+    case 'day':
+      return t('Start vote');
+    case 'vote':
+      return t('Close vote');
+    case 'defense':
+      return t('Next speaker');
+    case 'suicide':
+      return t('Random pick');
+    case 'verdict':
+      return t('Next night');
+    case 'gameover':
+      return t('New game');
+    default:
+      return undefined;
+  }
 };
 
 /** Keeps the screen on during a game, so the narrator never stops for a locked phone. */
@@ -142,9 +157,9 @@ export function Room() {
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(roomUrl(v.code));
-      toast('Room link copied');
+      toast(t('Room link copied'));
     } catch {
-      toast(`Room code: ${v.code}`);
+      toast(t('Room code: {code}', { code: v.code }));
     }
   };
 
@@ -159,27 +174,28 @@ export function Room() {
           <button
             class={cls('iconbtn', inPlay && sound.locked && !sound.muted && 'nudge')}
             onClick={() => setMuted(!sound.muted)}
-            aria-label={sound.muted ? 'Turn sound on' : 'Turn sound off'}
+            aria-label={sound.muted ? t('Turn sound on') : t('Turn sound off')}
           >
             {sound.muted ? '🔇' : '🔊'}
           </button>
+          <LangToggle class="iconbtn" />
           {secretPhase && (
             <button
               class={cls('iconbtn', rolesShown && 'on')}
               onClick={() => setRolesShown(!rolesShown)}
-              aria-label={rolesShown ? 'Hide role pictures' : 'Show role pictures'}
-              title={rolesShown ? 'Hide role pictures' : 'Show role pictures'}
+              aria-label={rolesShown ? t('Hide role pictures') : t('Show role pictures')}
+              title={rolesShown ? t('Hide role pictures') : t('Show role pictures')}
             >
               {rolesShown ? '🙈' : '👁'}
             </button>
           )}
           {me.role && me.inGame && v.phase !== 'lobby' && (
-            <button class="iconbtn" onClick={() => setPeek(true)} aria-label="Show my role">
+            <button class="iconbtn" onClick={() => setPeek(true)} aria-label={t('Show my role')}>
               🃏
             </button>
           )}
           {me.inGame && secretPhase && v.moves.length > 0 && (
-            <button class="iconbtn" onClick={() => setMoves(true)} aria-label="What I did last round" title="What I did last round">
+            <button class="iconbtn" onClick={() => setMoves(true)} aria-label={t('What I did last round')} title={t('What I did last round')}>
               📜
             </button>
           )}
@@ -187,16 +203,16 @@ export function Room() {
         </div>
       </header>
 
-      {status !== 'open' && <div class="reconnect">Reconnecting…</div>}
+      {status !== 'open' && <div class="reconnect">{t('Reconnecting…')}</div>}
       {status === 'open' && inPlay && sound.locked && !sound.muted && (
-        <div class="sound-nudge">🔈 Tap anywhere to turn on the narrator’s voice</div>
+        <div class="sound-nudge">🔈 {t('Tap anywhere to turn on the narrator’s voice')}</div>
       )}
       {isHost && v.phase !== 'lobby' && <HostBar v={v} onMenu={() => setMenu(true)} />}
       {v.canClaimHost && (
         <div class="claim">
-          The host is away.{' '}
+          {t('The host is away.')}{' '}
           <button class="btn small" onClick={() => send({ t: 'claimHost' })}>
-            Take over hosting
+            {t('Take over hosting')}
           </button>
         </div>
       )}
@@ -209,11 +225,11 @@ export function Room() {
         <div class="paused">
           <div class="paused-inner">
             <div class="big-emoji">⏸</div>
-            <h1 class="serif">Paused</h1>
-            <p class="muted">The host paused the game.</p>
+            <h1 class="serif">{t('Paused')}</h1>
+            <p class="muted">{t('The host paused the game.')}</p>
             {isHost && (
               <button class="btn primary" onClick={() => send({ t: 'resume' })}>
-                Resume
+                {t('Resume')}
               </button>
             )}
           </div>
@@ -222,16 +238,14 @@ export function Room() {
 
       {isHost && v.rejoins.length > 0 && (
         <Modal>
-          <h2>Let them back in?</h2>
-          <p>
-            Someone on a new device wants to rejoin as <b>{v.rejoins[0]!.name}</b>.
-          </p>
+          <h2>{t('Let them back in?')}</h2>
+          <p>{tj('Someone on a new device wants to rejoin as {name}.', { name: <b>{v.rejoins[0]!.name}</b> })}</p>
           <div class="stack">
             <button class="btn primary" onClick={() => send({ t: 'approve', id: v.rejoins[0]!.id, ok: true })}>
-              Yes, it’s them
+              {t('Yes, it’s them')}
             </button>
             <button class="btn" onClick={() => send({ t: 'approve', id: v.rejoins[0]!.id, ok: false })}>
-              No
+              {t('No')}
             </button>
           </div>
         </Modal>
@@ -244,27 +258,25 @@ export function Room() {
           <RoleCard role={me.role} />
           {isMafiaRole(me.role) && (
             <p class="mates">
-              <b>Family:</b>{' '}
+              <b>{t('Family:')}</b>{' '}
               {v.players
                 .filter((p) => p.inGame && p.id !== me.id && isMafiaRole(p.role))
-                .map((p) => `${p.name}${p.alive ? '' : ' (dead)'}`)
-                .join(', ') || 'just you'}
+                .map((p) => (p.alive ? p.name : t('{name} (dead)', { name: p.name })))
+                .join(t(', ')) || t('just you')}
             </p>
           )}
           {v.inspections.length > 0 && (
             <div class="notes">
               {v.inspections.map((i) => (
                 <div class="note">
-                  <span>
-                    Night {i.round}: <b>{v.players.find((p) => p.id === i.target)?.name}</b>
-                  </span>
-                  <span class={cls('verdict-tag', i.isMafia ? 'bad' : 'good')}>{i.isMafia ? 'MAFIA' : 'NOT MAFIA'}</span>
+                  <span>{tj('Night {n}: {name}', { n: i.round, name: <b>{v.players.find((p) => p.id === i.target)?.name}</b> })}</span>
+                  <span class={cls('verdict-tag', i.isMafia ? 'bad' : 'good')}>{i.isMafia ? t('MAFIA') : t('NOT MAFIA')}</span>
                 </div>
               ))}
             </div>
           )}
           <button class="btn" onClick={() => setPeek(false)}>
-            Hide
+            {t('Hide')}
           </button>
         </Modal>
       )}
@@ -289,7 +301,7 @@ function RingFlash({ v }: { v: View }) {
   return (
     <button class="ring-flash" onClick={() => setShow(false)}>
       <span class="ring-icon">📳</span>
-      <span class="kicker">The host is ringing this phone</span>
+      <span class="kicker">{t('The host is ringing this phone')}</span>
       <span class="ring-name">{meOf(v).name}</span>
     </button>
   );
@@ -324,16 +336,16 @@ function PhaseScreen({ v, dead }: { v: View; dead: boolean }) {
 }
 
 function HostBar({ v, onMenu }: { v: View; onMenu: () => void }) {
-  let label = NEXT_LABEL[v.phase];
+  let label = NEXT_LABEL(v.phase);
   if (v.phase === 'reveal') {
     const inGame = v.players.filter((p) => p.inGame);
-    label = `Start night · ${inGame.filter((p) => p.ready).length}/${inGame.length} ready`;
+    label = t('Start night · {ready}/{total} ready', { ready: inGame.filter((p) => p.ready).length, total: inGame.length });
   }
   if (v.phase === 'defense' && v.defense && v.defense.i >= v.defense.order.length - 1)
-    label = v.defense.trial ? 'Start final vote' : 'Start revote';
+    label = v.defense.trial ? t('Start final vote') : t('Start revote');
   return (
     <div class="hostbar">
-      <span class="hb-tag">HOST</span>
+      <span class="hb-tag">{t('HOST')}</span>
       {v.phase !== 'gameover' && (
         <button class="hb-btn" onClick={() => send({ t: v.paused ? 'resume' : 'pause' })}>
           {v.paused ? '▶' : '⏸'}
@@ -341,15 +353,15 @@ function HostBar({ v, onMenu }: { v: View; onMenu: () => void }) {
       )}
       {v.timer && (v.phase !== 'night' || v.night?.step.part === 'act') && (
         <button class="hb-btn" onClick={() => send({ t: 'addTime', sec: 30 })}>
-          +30s
+          {t('+30s')}
         </button>
       )}
       {label && (
         <button class="hb-btn next" disabled={v.paused} onClick={() => send({ t: 'next' })}>
-          {label} ›
+          {label} {chevron()}
         </button>
       )}
-      <button class="hb-btn" onClick={onMenu} aria-label="Host menu">
+      <button class="hb-btn" onClick={onMenu} aria-label={t('Host menu')}>
         ⋯
       </button>
     </div>
@@ -362,55 +374,55 @@ function HostMenu({ v, onClose }: { v: View; onClose: () => void }) {
   const living = alive(v).length;
   return (
     <Modal onClose={onClose}>
-      <h2>Host controls</h2>
+      <h2>{t('Host controls')}</h2>
       <Toggle
-        label="Reveal roles on death"
+        label={t('Reveal roles on death')}
         on={v.settings.revealOnDeath}
         onChange={(x) => send({ t: 'settings', settings: { revealOnDeath: x } })}
       />
       <Toggle
-        label="Dead players see everything"
-        hint="Off: their screen turns red with “You’re dead”"
+        label={t('Dead players see everything')}
+        hint={t('Off: their screen turns red with “You’re dead”')}
         on={v.settings.deadView === 'spectate'}
         onChange={(x) => send({ t: 'settings', settings: { deadView: x ? 'spectate' : 'dead' } })}
       />
       <Toggle
-        label="Morning reveal"
-        hint="Who died, in big letters, with a sound"
+        label={t('Morning reveal')}
+        hint={t('Who died, in big letters, with a sound')}
         on={v.settings.dawnShow}
         onChange={(x) => send({ t: 'settings', settings: { dawnShow: x } })}
       />
       {v.settings.dawnShow && (
         <Toggle
-          label="Zelda chest sound first"
-          hint="A shaking chest and the Zelda jingle before the news"
+          label={t('Zelda chest sound first')}
+          hint={t('A shaking chest and the Zelda jingle before the news')}
           on={v.settings.dawnChest}
           onChange={(x) => send({ t: 'settings', settings: { dawnChest: x } })}
         />
       )}
       <Toggle
-        label="Day starts by itself"
-        hint="The day timer starts a few seconds after the morning news"
+        label={t('Day starts by itself')}
+        hint={t('The day timer starts a few seconds after the morning news')}
         on={v.settings.autoDay}
         onChange={(x) => send({ t: 'settings', settings: { autoDay: x } })}
       />
       <Toggle
-        label="Defend before going out"
-        hint="Most votes: they defend themselves, then everyone votes Out or Spare"
+        label={t('Defend before going out')}
+        hint={t('Most votes: they defend themselves, then everyone votes Out or Spare')}
         on={v.settings.trial}
         onChange={(x) => send({ t: 'settings', settings: { trial: x } })}
       />
       <TieRulePicker v={v} />
-      <h3 class="mt">Players · {living} alive</h3>
+      <h3 class="mt">{t('Players · {n} alive', { n: living })}</h3>
       <div class="plist">
         {others.map((p) => (
           <div class={cls('prow', sel === p.id && 'open')}>
             <button class="prow-main" onClick={() => setSel(sel === p.id ? null : p.id)}>
               <span class="pname">
                 {p.name}
-                {p.inGame && !p.alive && <em> · dead</em>}
-                {!p.inGame && <em> · waiting</em>}
-                {p.role && <em class="role-secret"> · {ROLE_INFO[p.role].name}</em>}
+                {p.inGame && !p.alive && <em> · {t('dead')}</em>}
+                {!p.inGame && <em> · {t('waiting')}</em>}
+                {p.role && <em class="role-secret"> · {roleName(p.role)}</em>}
                 <DeviceLine p={p} />
               </span>
               <span class={cls('dot', p.online ? 'on' : 'off')} />
@@ -419,13 +431,13 @@ function HostMenu({ v, onClose }: { v: View; onClose: () => void }) {
               <div class="prow-actions">
                 <HostTools p={p} self={false} />
                 <button class="btn small" onClick={() => send({ t: 'transferHost', pid: p.id })}>
-                  Make host
+                  {t('Make host')}
                 </button>
                 <button
                   class="btn small danger"
-                  onClick={() => confirm(`Remove ${p.name}? If they're alive, they die and leave the game.`) && send({ t: 'kick', pid: p.id })}
+                  onClick={() => confirm(t('Remove {name}? If they’re alive, they die and leave the game.', { name: p.name })) && send({ t: 'kick', pid: p.id })}
                 >
-                  Kick
+                  {t('Kick')}
                 </button>
               </div>
             )}
@@ -436,19 +448,19 @@ function HostMenu({ v, onClose }: { v: View; onClose: () => void }) {
         <button
           class="btn danger"
           onClick={() => {
-            if (confirm('End this game and go back to the lobby?')) {
+            if (confirm(t('End this game and go back to the lobby?'))) {
               send({ t: 'endGame' });
               onClose();
             }
           }}
         >
-          End game → lobby
+          {t('End game → lobby')}
         </button>
-        <button class="btn ghost danger-text" onClick={() => confirm('Leave this room? Hosting passes to someone else.') && leaveRoom()}>
-          Leave room
+        <button class="btn ghost danger-text" onClick={() => confirm(t('Leave this room? Hosting passes to someone else.')) && leaveRoom()}>
+          {t('Leave room')}
         </button>
         <button class="btn" onClick={onClose}>
-          Close
+          {t('Close')}
         </button>
       </div>
     </Modal>

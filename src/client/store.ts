@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClientMsg, ServerMsg, View } from '../shared/types';
 import { deviceName } from './device';
+import { t } from './i18n';
 import { onView, ringNow } from './sound';
 
 export type Screen = 'home' | 'join' | 'connecting' | 'pending' | 'room' | 'gone';
@@ -57,7 +58,9 @@ export function useApp(): AppState {
   return state;
 }
 
+/** Shows a short message. English text is translated here (server messages included). */
 export function toast(text: string) {
+  text = t(text);
   const id = Date.now() + Math.random();
   setState({ toast: { text, id } });
   setTimeout(() => {

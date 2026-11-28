@@ -35,6 +35,8 @@ body {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior-y: none;
+  /* Wide rows (the role strip) spill past the edges; in Arabic that spill would scroll sideways. */
+  overflow-x: clip;
 }
 body {
   background:
@@ -168,6 +170,46 @@ p {
   line-height: 1;
 }
 
+/* ===== language (each phone picks English or Arabic) ===== */
+.lang-toggle {
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--gold);
+  border-radius: 10px;
+  min-width: 38px;
+  height: 34px;
+  padding: 0 8px;
+  font-family: 'Cairo', var(--sans);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.lang-toggle.corner {
+  position: fixed;
+  top: calc(12px + var(--safe-t));
+  inset-inline-end: 12px;
+  z-index: 5;
+}
+/* Arabic: fonts with Arabic letters, and no letter spacing (it breaks up joined letters),
+   except in room codes, which stay Latin. */
+[dir='rtl'] {
+  --end: left;
+  --serif: 'Playfair Display', 'Amiri', Georgia, serif;
+  --sans: Inter, 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+}
+[dir='rtl'] :not(.code-input, .join-code b, .code-chip, .big-code) {
+  letter-spacing: 0;
+}
+/* Room codes and timers read left to right in either language. */
+[dir='rtl'] .code-input,
+[dir='rtl'] .code-chip,
+[dir='rtl'] .big-code,
+[dir='rtl'] .timer span {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 /* ===== home ===== */
 .home {
   min-height: 100dvh;
@@ -200,7 +242,7 @@ p {
   letter-spacing: 0.6em;
   font-size: 12px;
   color: var(--gold);
-  padding-left: 0.6em;
+  padding-inline-start: 0.6em;
 }
 .logo-main {
   font-size: 72px;
@@ -858,7 +900,7 @@ p {
 .count {
   position: absolute;
   top: 8px;
-  right: 8px;
+  inset-inline-end: 8px;
   min-width: 26px;
   padding: 2px 7px;
   border-radius: 999px;
@@ -909,7 +951,7 @@ p {
   font-size: 14px;
 }
 .fam-status {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: #ffb3bd;
   font-weight: 600;
 }
@@ -936,10 +978,10 @@ p {
   color: var(--muted);
 }
 .spec-pick {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 14px;
   color: var(--muted);
-  text-align: right;
+  text-align: end;
 }
 .spec-pick.locked {
   color: var(--text);
@@ -1094,7 +1136,7 @@ p {
 }
 .secret.open {
   border-style: solid;
-  text-align: left;
+  text-align: start;
   color: var(--text);
 }
 .secret-body {
@@ -1144,11 +1186,12 @@ p {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px 10px 10px;
+  padding-block: 10px;
+  padding-inline: 10px 14px;
   border-radius: 14px;
   border: 1px solid var(--line);
   background: var(--panel);
-  text-align: left;
+  text-align: start;
 }
 .vrow:disabled {
   opacity: 0.85;
@@ -1164,10 +1207,10 @@ p {
 .vbar {
   position: absolute !important;
   z-index: 0 !important;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   bottom: 0;
-  background: linear-gradient(90deg, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.05));
+  background: linear-gradient(to var(--end, right), rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.05));
   transition: width 0.3s;
 }
 .vname {
@@ -1244,7 +1287,7 @@ p {
 }
 .log {
   margin: 0;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   display: grid;
   gap: 4px;
   color: #cfc8ba;
@@ -1311,8 +1354,9 @@ p {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px 8px 8px;
-  text-align: left;
+  padding-block: 8px;
+  padding-inline: 8px 12px;
+  text-align: start;
 }
 .pname {
   flex: 1;
@@ -1348,7 +1392,7 @@ p {
   padding: 6px;
   border-radius: 12px;
   background: var(--panel2);
-  border-left: 3px solid var(--accent);
+  border-inline-start: 3px solid var(--accent);
 }
 .rr-thumb {
   width: 40px;
@@ -2331,4 +2375,15 @@ p {
     padding: 5px 8px;
     letter-spacing: 0.06em;
   }
+}
+
+/* Arabic letters sit taller than Latin ones: give headings a little more room so lines don't touch. */
+[dir='rtl'] :is(h1, h2, h3) {
+  line-height: 1.45;
+}
+[dir='rtl'] .logo {
+  line-height: 1.2;
+}
+[dir='rtl'] :is(.news-big, .ring-name) {
+  line-height: 1.3;
 }

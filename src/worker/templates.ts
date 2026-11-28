@@ -62,7 +62,8 @@ type Row = { id: string; name: string; settings: string; created_at: number; upd
 const toTemplate = (r: Row): Template => ({
   id: r.id,
   name: r.name,
-  settings: JSON.parse(r.settings) as Partial<Settings>,
+  // Re-cleaned on the way out, so roles that no longer exist drop out of old templates.
+  settings: cleanSettings(JSON.parse(r.settings)) ?? {},
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });

@@ -4,9 +4,12 @@
 //
 // Phones only allow sound after a tap, so the first tap anywhere unlocks it. If a phone
 // reloads mid-game it shows a "tap for sound" banner until someone touches it.
+//
+// Narrator lines come in two languages: a phone set to Arabic plays ar_<line> instead.
 import { useEffect, useState } from 'preact/hooks';
 import { SOUND_MS, type SoundId } from '../shared/soundLengths';
 import type { View } from '../shared/types';
+import { getLang, onLang } from './i18n';
 
 let ctx: AudioContext | null = null;
 const buffers = new Map<SoundId, AudioBuffer>();
@@ -39,11 +42,21 @@ function decode(c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
   });
 }
 
+const ALL_IDS = Object.keys(SOUND_MS) as SoundId[];
+const hasArabic = (id: SoundId) => `ar_${id}` in SOUND_MS;
+/** The file this phone plays for a sound: the Arabic narrator when the phone is in Arabic. */
+function local(id: SoundId): SoundId {
+  return getLang() === 'ar' && hasArabic(id) ? (`ar_${id}` as SoundId) : id;
+}
+/** Only the narrator in this phone's language gets downloaded. */
+const wanted = () =>
+  ALL_IDS.filter((id) => (getLang() === 'ar' ? !hasArabic(id) : !id.startsWith('ar_')));
+
 function load(): Promise<void> {
   const c = getCtx();
   if (!c) return Promise.resolve();
   loading ??= Promise.all(
-    (Object.keys(SOUND_MS) as SoundId[]).map(async (id) => {
+    wanted().map(async (id) => {
       if (buffers.has(id)) return;
       const r = await fetch(`/sounds/${id}.mp3`);
       buffers.set(id, await decode(c, await r.arrayBuffer()));
@@ -141,6 +154,11 @@ function unlock() {
 }
 
 export function initSound() {
+  // A new language needs the other narrator's files.
+  onLang(() => {
+    loading = null;
+    if (ctx) void load();
+  });
   // Play through the iPhone's silent switch: this is a party game.
   playbackSession();
   // Not pointerdown: on iPhones a finger going down doesn't count as a tap, so starting
@@ -190,9 +208,10 @@ export function useSound(): { muted: boolean; locked: boolean } {
 }
 
 /** Start `id` at server time `at` (once per key). Joins in part-way if this phone is late. */
-function playAt(key: string, id: SoundId, at: number, offset: number) {
+function playAt(key: string, sound: SoundId, at: number, offset: number) {
   if (played.has(key)) return;
   played.add(key);
+  const id = local(sound);
   const wallStart = at - offset;
   const late = Date.now() - wallStart;
   if (late > Math.min(1500, SOUND_MS[id] - 300)) return; // too late to be in sync: skip it

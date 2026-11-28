@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { renderSVG } from 'uqr';
 import {
-  ROLE_INFO,
   ROLE_MAX,
   SPECIAL_ROLES,
   TIMER_LIMITS,
@@ -14,6 +13,7 @@ import {
   type View,
 } from '../../shared/types';
 import { ROLE_COLOR, RoleArt } from '../art';
+import { roleInfo, roleName, t } from '../i18n';
 import { leaveRoom, roomUrl, send, toast } from '../store';
 import { ActionBar, Avatar, cls, DeviceLine, fmt, HostTools, Stepper, TieRulePicker, Toggle } from '../ui';
 import { TemplatesCard } from './Templates';
@@ -34,10 +34,10 @@ export function Lobby({ v }: { v: View }) {
 
   const share = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: 'Mafia Night', text: `Join my Mafia game: room ${v.code}`, url });
+      if (navigator.share) await navigator.share({ title: t('Mafia Night'), text: t('Join my Mafia game: room {code}', { code: v.code }), url });
       else {
         await navigator.clipboard.writeText(url);
-        toast('Link copied');
+        toast(t('Link copied'));
       }
     } catch {
       /* user cancelled */
@@ -52,17 +52,17 @@ export function Lobby({ v }: { v: View }) {
       <section class="invite">
         <div class="qr" dangerouslySetInnerHTML={{ __html: qr }} />
         <div class="invite-text">
-          <small>Room code</small>
+          <small>{t('Room code')}</small>
           <div class="big-code">{v.code}</div>
           <button class="btn small" onClick={share}>
-            Share link
+            {t('Share link')}
           </button>
         </div>
       </section>
 
       <section class="card">
         <h3>
-          Players <span class="muted">({n})</span>
+          {t('Players')} <span class="muted">({n})</span>
         </h3>
         <div class="plist">
           {players.map((p) => {
@@ -74,26 +74,26 @@ export function Lobby({ v }: { v: View }) {
                   <Avatar p={p} size={36} />
                   <span class="pname">
                     {p.name}
-                    {self && <em> (you)</em>}
+                    {self && <em> {t('(you)')}</em>}
                     <DeviceLine p={p} />
                   </span>
-                  {p.id === v.hostId && <span class="badge gold">HOST</span>}
-                  <span class={cls('dot', p.online ? 'on' : 'off')} title={p.online ? 'online' : 'away'} />
+                  {p.id === v.hostId && <span class="badge gold">{t('HOST')}</span>}
+                  <span class={cls('dot', p.online ? 'on' : 'off')} title={p.online ? t('online') : t('away')} />
                 </button>
                 {open && (
                   <div class="prow-actions">
                     <HostTools p={p} self={self} />
                     {!self && (
                       <button class="btn small" onClick={() => send({ t: 'transferHost', pid: p.id })}>
-                        Make host
+                        {t('Make host')}
                       </button>
                     )}
                     {!self && (
                       <button
                         class="btn small danger"
-                        onClick={() => confirm(`Remove ${p.name} from the room?`) && send({ t: 'kick', pid: p.id })}
+                        onClick={() => confirm(t('Remove {name} from the room?', { name: p.name })) && send({ t: 'kick', pid: p.id })}
                       >
-                        Kick
+                        {t('Kick')}
                       </button>
                     )}
                   </div>
@@ -102,16 +102,16 @@ export function Lobby({ v }: { v: View }) {
             );
           })}
         </div>
-        {n < 3 && <p class="muted">Waiting for at least 3 players…</p>}
+        {n < 3 && <p class="muted">{t('Waiting for at least 3 players…')}</p>}
       </section>
 
       <TemplatesCard v={v} isHost={isHost} />
 
       <section class="card">
-        <h3>Roles</h3>
+        <h3>{t('Roles')}</h3>
         <Toggle
-          label="Auto-balance roles"
-          hint="Picks a fair mix for the number of players"
+          label={t('Auto-balance roles')}
+          hint={t('Picks a fair mix for the number of players')}
           on={s.autoRoles}
           disabled={!isHost}
           onChange={(on) => setSettings(on ? { autoRoles: true } : { autoRoles: false, roles: suggestRoles(n) })}
@@ -123,8 +123,8 @@ export function Lobby({ v }: { v: View }) {
                 <RoleArt role={r} thumb />
               </span>
               <span class="rr-name">
-                <b>{ROLE_INFO[r].name}</b>
-                <small>{ROLE_INFO[r].tagline}</small>
+                <b>{roleName(r)}</b>
+                <small>{roleInfo(r).tagline}</small>
               </span>
               <Stepper value={counts[r]} min={0} max={ROLE_MAX[r]} disabled={!isHost} onChange={(x) => setCount(r, x)} />
             </div>
@@ -134,52 +134,52 @@ export function Lobby({ v }: { v: View }) {
               <RoleArt role="civilian" thumb />
             </span>
             <span class="rr-name">
-              <b>Civilian</b>
-              <small>Everyone else</small>
+              <b>{roleName('civilian')}</b>
+              <small>{t('Everyone else')}</small>
             </span>
             <div class="stepper">
               <span>{Math.max(0, civ)}</span>
             </div>
           </div>
         </div>
-        {err && n >= 3 && <p class="error">{err}</p>}
+        {err && n >= 3 && <p class="error">{t(err)}</p>}
       </section>
 
       <section class="card">
-        <h3>Rules</h3>
+        <h3>{t('Rules')}</h3>
         <Toggle
-          label="Reveal roles when players die"
-          hint="Off: roles stay secret until the game ends"
+          label={t('Reveal roles when players die')}
+          hint={t('Off: roles stay secret until the game ends')}
           on={s.revealOnDeath}
           disabled={!isHost}
           onChange={(x) => setSettings({ revealOnDeath: x })}
         />
         <Toggle
-          label="Morning reveal"
-          hint="Who died, in big letters on every phone, with a sound"
+          label={t('Morning reveal')}
+          hint={t('Who died, in big letters on every phone, with a sound')}
           on={s.dawnShow}
           disabled={!isHost}
           onChange={(x) => setSettings({ dawnShow: x })}
         />
         {s.dawnShow && (
           <Toggle
-            label="Zelda chest sound first"
-            hint="A shaking chest and the Zelda jingle before the news"
+            label={t('Zelda chest sound first')}
+            hint={t('A shaking chest and the Zelda jingle before the news')}
             on={s.dawnChest}
             disabled={!isHost}
             onChange={(x) => setSettings({ dawnChest: x })}
           />
         )}
         <Toggle
-          label="Day starts by itself"
-          hint="The day timer starts a few seconds after the morning news"
+          label={t('Day starts by itself')}
+          hint={t('The day timer starts a few seconds after the morning news')}
           on={s.autoDay}
           disabled={!isHost}
           onChange={(x) => setSettings({ autoDay: x })}
         />
         <Toggle
-          label="Defend before going out"
-          hint="Most votes: they defend themselves, then everyone votes Out or Spare"
+          label={t('Defend before going out')}
+          hint={t('Most votes: they defend themselves, then everyone votes Out or Spare')}
           on={s.trial}
           disabled={!isHost}
           onChange={(x) => setSettings({ trial: x })}
@@ -187,38 +187,42 @@ export function Lobby({ v }: { v: View }) {
         <TieRulePicker v={v} disabled={!isHost} />
         <div class="seg-row">
           <span>
-            <b>Dead players see</b>
+            <b>{t('Dead players see')}</b>
           </span>
           <div class="seg">
             <button class={cls(s.deadView === 'dead' && 'on')} disabled={!isHost} onClick={() => setSettings({ deadView: 'dead' })}>
-              Red screen
+              {t('Red screen')}
             </button>
             <button class={cls(s.deadView === 'spectate' && 'on')} disabled={!isHost} onClick={() => setSettings({ deadView: 'spectate' })}>
-              Everything
+              {t('Everything')}
             </button>
           </div>
         </div>
-        <TimerRow k="mafiaSec" label="Mafia’s turn at night" v={v} isHost={isHost} step={15} />
-        <TimerRow k="turnSec" label="Healer / Inspector / Switcher turn" v={v} isHost={isHost} step={5} />
-        <TimerRow k="daySec" label="Day discussion" v={v} isHost={isHost} step={30} />
-        <TimerRow k="voteSec" label="Voting" v={v} isHost={isHost} step={15} />
+        <TimerRow k="mafiaSec" label={t('Mafia’s turn at night')} v={v} isHost={isHost} step={15} />
+        <TimerRow k="turnSec" label={t('Healer / Inspector / Switcher turn')} v={v} isHost={isHost} step={5} />
+        <TimerRow k="daySec" label={t('Day discussion')} v={v} isHost={isHost} step={30} />
+        <TimerRow k="voteSec" label={t('Voting')} v={v} isHost={isHost} step={15} />
         {(s.tieRule === 'defend' || s.trial) && (
-          <TimerRow k="defenseSec" label="Defense time per player" v={v} isHost={isHost} step={5} />
+          <TimerRow k="defenseSec" label={t('Defense time per player')} v={v} isHost={isHost} step={5} />
         )}
-        <TimerRow k="suicideSec" label="Suicide’s revenge pick" v={v} isHost={isHost} step={15} />
+        <TimerRow k="suicideSec" label={t('Suicide’s revenge pick')} v={v} isHost={isHost} step={15} />
       </section>
 
-      <button class="btn ghost danger-text" onClick={() => confirm('Leave this room?') && leaveRoom()}>
-        Leave room
+      <button class="btn ghost danger-text" onClick={() => confirm(t('Leave this room?')) && leaveRoom()}>
+        {t('Leave room')}
       </button>
 
       <ActionBar>
         {isHost ? (
           <button class="btn primary" disabled={!!err} onClick={() => send({ t: 'start' })}>
-            {err && n < 3 ? `Need ${3 - n} more player${3 - n === 1 ? '' : 's'}` : `Deal the cards · ${n} players`}
+            {err && n < 3
+              ? 3 - n === 1
+                ? t('Need 1 more player')
+                : t('Need {n} more players', { n: 3 - n })
+              : t('Deal the cards · {n} players', { n })}
           </button>
         ) : (
-          <div class="waiting-pill">Waiting for the host to start…</div>
+          <div class="waiting-pill">{t('Waiting for the host to start…')}</div>
         )}
       </ActionBar>
     </div>

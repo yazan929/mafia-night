@@ -4,6 +4,12 @@ A phone-first Mafia party game for friends in the same room. The host opens the 
 everyone scans the QR code, types a name and plays. No app, no accounts, and hosting is free
 on Cloudflare's free plan.
 
+**English or Arabic, per player.** Each phone has its own language button (**ع** / **EN**, on the
+home screen and in the top bar). It switches every screen, role and message on that phone only,
+flips the layout right to left, and plays the narrator in that language, so one group can play
+with some phones in English and some in Arabic. The choice is saved on the phone; a phone set to
+Arabic starts in Arabic.
+
 ## Roles
 
 | Role | Team | Power |
@@ -153,6 +159,7 @@ npm run dev
 Open http://localhost:5173. Phones on the same Wi-Fi can use the "Network" address Vite prints.
 
 - `npm run sim` plays six bot games against the dev server and checks the rules (120 checks).
+- `npm run i18n` lists any English text on screen that has no Arabic yet.
 - `node scripts/sim-templates.mjs` checks the templates API (41 checks; cleans up after itself).
 - `node scripts/bots.mjs ABCD 6` adds 6 auto-playing bots to room ABCD, for testing alone.
 - `?slot=2` on the URL lets one browser act as a second player.
@@ -203,9 +210,10 @@ This repo has no sound files. The game runs fine without them (just silently). T
 MP3s in `public/sounds/` with these names:
 
 - Narrator lines: `v_night`, `v_morning`, `v_vote_soon`, `v_vote_now`, and `v_<turn>_open` /
-  `v_<turn>_close` for `mafia`, `blackmailer`, `switcher`, `healer` and `inspector`. Make them all
-  with `node scripts/make-sounds.mjs --voices` (Microsoft's neural voice "Christopher"; needs
-  `pip install -U edge-tts` and ffmpeg; edit its `LINES` to change what the narrator says).
+  `v_<turn>_close` for `mafia`, `blackmailer`, `switcher`, `healer` and `inspector`, plus the same
+  names with an `ar_` in front for the Arabic narrator. Make them all with
+  `node scripts/make-sounds.mjs --voices` (Microsoft's neural voices "Christopher" and "Hamed"; needs
+  `pip install -U edge-tts` and ffmpeg; edit its `LINES` / `AR_LINES` to change what the narrator says).
 - Night sounds: `gunshot` (Mafia), `silence` (Blackmailer), `switch` (Switcher), `heal` (Healer),
   `inspect` (Inspector).
 - Morning: `reveal` (the optional chest sound; the news shows `DAWN_HIT_MS` in, see
@@ -232,3 +240,5 @@ MIT: fork it, copy it, change it. See [LICENSE](LICENSE).
 - `src/client/store.ts`: connection with ping, wake-up checks and auto-reconnect
 - `src/client/screens/*`: lobby, night boards, day/vote, game over
 - `src/client/art.tsx`: role illustrations
+- `src/client/i18n.ts` + `src/client/i18n/ar*.ts`: the language switch and the Arabic for every
+  screen. UI text is written in English inside `t('…')`; the English is the key to its Arabic.

@@ -2,12 +2,14 @@ import { render } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { Connecting, Gone, Home, JoinRoom, Pending } from './screens/Home';
 import { Room } from './screens/Room';
+import { useLang } from './i18n';
 import { initSound } from './sound';
 import { bootFromUrl, useApp } from './store';
 import './styles.css';
 
 function App() {
   const st = useApp();
+  useLang(); // switching language re-renders everything
   useEffect(() => {
     const onPop = () => bootFromUrl();
     window.addEventListener('popstate', onPop);

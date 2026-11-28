@@ -2,7 +2,6 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import {
   ALL_ROLES,
-  ROLE_INFO,
   SPECIAL_ROLES,
   countSpecials,
   effectiveRoles,
@@ -12,6 +11,7 @@ import {
   type View,
 } from '../shared/types';
 import { ROLE_COLOR, RoleArt } from './art';
+import { quote, roleInfo, roleName, setLang, t, teamName, useLang } from './i18n';
 import { send, useApp } from './store';
 import { cls } from './util';
 
@@ -34,7 +34,7 @@ export function byId(v: View): Record<string, PlayerView> {
 export const meOf = (v: View): PlayerView => v.players.find((p) => p.id === v.me)!;
 export const alive = (v: View) => v.players.filter((p) => p.inGame && p.alive && !p.left);
 export const nameOf = (v: View, id: string | null | undefined) =>
-  (id && v.players.find((p) => p.id === id)?.name) || 'Someone';
+  (id && v.players.find((p) => p.id === id)?.name) || t('Someone');
 
 function hue(name: string) {
   let h = 7;
@@ -192,7 +192,7 @@ export function Stepper({
 }
 
 export function RoleCard({ role, compact }: { role: Role; compact?: boolean }) {
-  const info = ROLE_INFO[role];
+  const info = roleInfo(role);
   return (
     <div class={cls('role-card', compact && 'compact')} style={`--accent:${ROLE_COLOR[role]}`}>
       <div class="rc-art">
@@ -200,10 +200,10 @@ export function RoleCard({ role, compact }: { role: Role; compact?: boolean }) {
       </div>
       <div class="rc-body">
         <div class={cls('team', info.team)}>
-          {info.team === 'mafia' ? 'Mafia team' : info.team === 'jester' ? 'Nobody’s side' : 'Town'}
+          {teamName(info.team)}
         </div>
         <h2>{info.name}</h2>
-        <p class="tag">“{info.tagline}”</p>
+        <p class="tag">{quote(info.tagline)}</p>
         {!compact && <p class="ability">{info.ability}</p>}
       </div>
     </div>
@@ -218,10 +218,10 @@ export function Secret({ label, children }: { label: string; children: Component
       {open ? (
         <div class="secret-body">
           {children}
-          <small>Tap to hide</small>
+          <small>{t('Tap to hide')}</small>
         </div>
       ) : (
-        <span>🔒 {label}: tap to reveal</span>
+        <span>🔒 {t('{label}: tap to reveal', { label })}</span>
       )}
     </button>
   );
@@ -242,7 +242,7 @@ export function RoleCounts({ v, n }: { v: View; n?: number }) {
           <span class="rc-thumb">
             <RoleArt role={role} thumb />
           </span>
-          {c}× {ROLE_INFO[role].name}
+          {c}× {roleName(role)}
         </span>
       ))}
     </div>
@@ -254,7 +254,7 @@ export function DeadBanner({ v }: { v: View }) {
   if (!me.inGame || me.alive || v.phase === 'gameover' || v.phase === 'lobby') return null;
   return (
     <div class="dead-banner">
-      💀 You're dead. Stay quiet{v.settings.deadView === 'spectate' ? ': you can see everyone’s roles.' : '.'}
+      💀 {v.settings.deadView === 'spectate' ? t('You’re dead. Stay quiet: you can see everyone’s roles.') : t('You’re dead. Stay quiet.')}
     </div>
   );
 }
@@ -263,7 +263,7 @@ export function PlayerChip({ p, me }: { p: PlayerView; me?: boolean }) {
   return (
     <span class={cls('pchip', !p.alive && 'dead')}>
       <Avatar p={p} size={22} />
-      {me ? 'You' : p.name}
+      {me ? t('You') : p.name}
     </span>
   );
 }
@@ -276,27 +276,27 @@ export function DeviceLine({ p }: { p: PlayerView }) {
 /** Host-only buttons for one player: make their phone ring, rename them. */
 export function HostTools({ p, self }: { p: PlayerView; self: boolean }) {
   const rename = () => {
-    const n = prompt(self ? 'Your new name' : `New name for ${p.name}`, p.name);
+    const n = prompt(self ? t('Your new name') : t('New name for {name}', { name: p.name }), p.name);
     if (n && n.trim() && n.trim() !== p.name) send({ t: 'rename', pid: p.id, name: n });
   };
   return (
     <>
       {!self && (
         <button class="btn small" onClick={() => send({ t: 'ring', pid: p.id })}>
-          📳 Ring phone
+          📳 {t('Ring phone')}
         </button>
       )}
       <button class="btn small" onClick={rename}>
-        ✏️ Rename
+        ✏️ {t('Rename')}
       </button>
     </>
   );
 }
 
-const TIE_RULES: [Settings['tieRule'], string][] = [
-  ['defend', 'Defend + revote'],
-  ['revote', 'Revote'],
-  ['host', 'Host decides'],
+const TIE_RULES: [Settings['tieRule'], () => string][] = [
+  ['defend', () => t('Defend + revote')],
+  ['revote', () => t('Revote')],
+  ['host', () => t('Host decides')],
 ];
 
 /** What happens when the vote is tied: a host setting (lobby and host menu). */
@@ -305,23 +305,39 @@ export function TieRulePicker({ v, disabled }: { v: View; disabled?: boolean }) 
   return (
     <div class="seg-row stack">
       <span>
-        <b>When the vote is tied</b>
+        <b>{t('When the vote is tied')}</b>
         <small class="muted">
           {cur === 'defend'
-            ? 'The tied players defend themselves one by one, then everyone revotes between them.'
+            ? t('The tied players defend themselves one by one, then everyone revotes between them.')
             : cur === 'revote'
-              ? 'Everyone revotes between the tied players straight away.'
-              : 'The host chooses: revote, or nobody goes out.'}{' '}
-          {cur !== 'host' && 'A second tie goes to the host.'}
+              ? t('Everyone revotes between the tied players straight away.')
+              : t('The host chooses: revote, or nobody goes out.')}{' '}
+          {cur !== 'host' && t('A second tie goes to the host.')}
         </small>
       </span>
       <div class="seg wide">
         {TIE_RULES.map(([k, label]) => (
           <button class={cls(cur === k && 'on')} disabled={disabled} onClick={() => send({ t: 'settings', settings: { tieRule: k } })}>
-            {label}
+            {label()}
           </button>
         ))}
       </div>
     </div>
+  );
+}
+
+/** English / العربية for this phone only (each player picks their own). */
+export function LangToggle({ class: c }: { class?: string }) {
+  const lang = useLang();
+  return (
+    <button
+      type="button"
+      class={cls('lang-toggle', c)}
+      onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+      aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
+      title={lang === 'ar' ? 'English' : 'العربية'}
+    >
+      {lang === 'ar' ? 'EN' : 'ع'}
+    </button>
   );
 }

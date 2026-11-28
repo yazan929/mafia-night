@@ -1,5 +1,5 @@
 // Pure game rules. The Room (Durable Object) owns sockets/storage and calls into these.
-import { SOUND_MS, type SoundId } from '../shared/soundLengths';
+import type { SoundId } from '../shared/soundLengths';
 import {
   AFTER_SOUNDS,
   DAWN_AFTER_MS,
@@ -11,6 +11,7 @@ import {
   effectiveRoles,
   isMafiaRole,
   picksFor,
+  soundMs,
   validateRoles,
   type AfterKind,
   type ClientMsg,
@@ -372,7 +373,7 @@ const actors = (s: GameState, who: TurnRole) => holders(s, who);
 function stepMs(part: NightPart, who: TurnRole | null): number {
   const snd = stepSound(part, who);
   const pad = part === 'intro' || part === 'close' ? 700 : 450;
-  return snd ? LEAD + SOUND_MS[snd] + pad : 0;
+  return snd ? LEAD + soundMs(snd) + pad : 0;
 }
 
 function goStep(s: GameState, part: NightPart, who: TurnRole | null, now: number, ms = stepMs(part, who)) {
@@ -585,7 +586,7 @@ function finishNight(s: GameState, now: number) {
   if (endIfWon(s) || !s.settings.autoDay) return;
   // The day starts by itself once the news (and its sound) is over, plus time to take it in.
   const news = s.dawnAt
-    ? LEAD + (s.dawnChest ? DAWN_AFTER_MS : DAWN_QUICK_AFTER_MS) + (s.dawnAfter ? SOUND_MS[s.dawnAfter] : 0)
+    ? LEAD + (s.dawnChest ? DAWN_AFTER_MS : DAWN_QUICK_AFTER_MS) + (s.dawnAfter ? soundMs(s.dawnAfter) : 0)
     : 0;
   setTimerMs(s, news + AUTO_DAY_MS, now);
 }

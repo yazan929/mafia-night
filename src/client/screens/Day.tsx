@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'preact/hooks';
-import { ROLE_INFO, isMafiaRole, type LogEntry, type PlayerView, type View } from '../../shared/types';
+import { isMafiaRole, type LogEntry, type PlayerView, type View } from '../../shared/types';
 import { CardBack, ROLE_COLOR } from '../art';
+import { roleName, t, tj } from '../i18n';
 import { send, useApp } from '../store';
 import {
   ActionBar,
@@ -29,8 +30,8 @@ export function Reveal({ v }: { v: View }) {
   if (!me.inGame || !me.role) {
     return (
       <div class="screen center">
-        <PhaseHead icon="🃏" title="Cards are being dealt" />
-        <p class="muted">A game is starting. You’ll be dealt in next round.</p>
+        <PhaseHead icon="🃏" title={t('Cards are being dealt')} />
+        <p class="muted">{t('A game is starting. You’ll be dealt in next round.')}</p>
       </div>
     );
   }
@@ -39,7 +40,7 @@ export function Reveal({ v }: { v: View }) {
   const mates = v.players.filter((p) => p.id !== me.id && p.inGame && isMafiaRole(p.role));
   return (
     <div class="screen reveal">
-      <p class="hint">{flip ? 'Keep it secret. Tap the card to hide it.' : 'Make sure nobody is looking, then tap your card.'}</p>
+      <p class="hint">{flip ? t('Keep it secret. Tap the card to hide it.') : t('Make sure nobody is looking, then tap your card.')}</p>
       <button class={cls('flip', flip && 'on')} onClick={() => setFlip((f) => !f)}>
         <div class="flip-inner">
           <div class="face back">
@@ -52,24 +53,24 @@ export function Reveal({ v }: { v: View }) {
       </button>
       {flip && isMafiaRole(me.role) && (
         <div class="mates">
-          <b>Your family:</b>{' '}
+          <b>{t('Your family:')}</b>{' '}
           {mates.length
             ? mates.map((m) => (
                 <span class="mate">
                   {m.name}
-                  {m.role === 'godfather' ? ' (Godfather)' : ''}
+                  {m.role === 'godfather' ? t(' (Godfather)') : ''}
                 </span>
               ))
-            : 'You work alone.'}
+            : t('You work alone.')}
         </div>
       )}
       <div class="card">
-        <h3>In this game</h3>
+        <h3>{t('In this game')}</h3>
         <RoleCounts v={v} />
       </div>
       <ActionBar>
         <button class="btn primary" disabled={me.ready} onClick={() => send({ t: 'ready' })}>
-          {me.ready ? `Ready ✓ · ${ready}/${inGame.length}` : 'I’ve seen my role'}
+          {me.ready ? t('Ready ✓ · {ready}/{total}', { ready, total: inGame.length }) : t('I’ve seen my role')}
         </button>
       </ActionBar>
     </div>
@@ -78,17 +79,28 @@ export function Reveal({ v }: { v: View }) {
 
 /* ---------- shared pieces ---------- */
 
-function DeathCard({ v, p, text, sub }: { v: View; p: PlayerView | undefined; text: string; sub?: string }) {
+/** `line`: the headline, for you or for someone else (by name). */
+function DeathCard({
+  v,
+  p,
+  line,
+  sub,
+}: {
+  v: View;
+  p: PlayerView | undefined;
+  line: (you: boolean, name: string) => string;
+  sub?: string;
+}) {
   if (!p) return null;
   const you = p.id === v.me;
   return (
     <div class="death" style={p.role ? `--accent:${ROLE_COLOR[p.role]}` : ''}>
       <Avatar p={p} size={64} />
       <div>
-        <h2>{you ? `You ${text.replace(/^was /, 'were ')}` : `${p.name} ${text}`}</h2>
+        <h2>{line(you, p.name)}</h2>
         {p.role && (
           <p class="role-line">
-            {you ? 'You' : 'They'} were the {ROLE_INFO[p.role].name}.
+            {you ? t('You were the {role}.', { role: roleName(p.role) }) : t('They were the {role}.', { role: roleName(p.role) })}
           </p>
         )}
         {sub && <p class="muted">{sub}</p>}
@@ -104,10 +116,10 @@ function PeopleBoard({ v }: { v: View }) {
       {players.map((p) => (
         <div class={cls('person', !p.alive && 'dead')}>
           <Avatar p={p} size={44} />
-          <span>{p.id === v.me ? 'You' : p.name}</span>
-          {!p.alive && <small>{p.left ? 'left' : p.role ? ROLE_INFO[p.role].name : 'dead'}</small>}
-          {p.alive && v.silenced?.includes(p.id) && <small class="hush">🤐 silenced</small>}
-          {p.alive && !p.online && <small class="away">away</small>}
+          <span>{p.id === v.me ? t('You') : p.name}</span>
+          {!p.alive && <small>{p.left ? t('left') : p.role ? roleName(p.role) : t('dead')}</small>}
+          {p.alive && v.silenced?.includes(p.id) && <small class="hush">🤐 {t('silenced')}</small>}
+          {p.alive && !p.online && <small class="away">{t('away')}</small>}
         </div>
       ))}
     </div>
@@ -123,7 +135,7 @@ function Silenced({ v }: { v: View }) {
       <div class="hush-banner me">
         <span class="hush-icon">🤐</span>
         <span>
-          <b>You’re silenced today.</b> Don’t say a word until night falls. You can still vote.
+          <b>{t('You’re silenced today.')}</b> {t('Don’t say a word until night falls. You can still vote.')}
         </span>
       </div>
     );
@@ -131,7 +143,7 @@ function Silenced({ v }: { v: View }) {
     <div class="hush-banner">
       <span class="hush-icon">🤐</span>
       <span>
-        <b>{list.map((id) => nameOf(v, id)).join(' and ')}</b> can’t talk today.
+        {tj('{names} can’t talk today.', { names: <b>{list.map((id) => nameOf(v, id)).join(t(' and '))}</b> })}
       </span>
     </div>
   );
@@ -140,16 +152,16 @@ function Silenced({ v }: { v: View }) {
 function InspectorNotes({ v, onlyRound }: { v: View; onlyRound?: number }) {
   const list = onlyRound ? v.inspections.filter((i) => i.round === onlyRound) : v.inspections;
   if (!list.length) return null;
-  const label = onlyRound ? 'Your investigation result' : 'Your investigation notes';
+  const label = onlyRound ? t('Your investigation result') : t('Your investigation notes');
   return (
     <Secret label={label}>
       <div class="notes">
         {list.map((i) => (
           <div class="note">
             <span>
-              Night {i.round}: <b>{nameOf(v, i.target)}</b>
+              {tj('Night {n}: {name}', { n: i.round, name: <b>{nameOf(v, i.target)}</b> })}
             </span>
-            <span class={cls('verdict-tag', i.isMafia ? 'bad' : 'good')}>{i.isMafia ? 'MAFIA' : 'NOT MAFIA'}</span>
+            <span class={cls('verdict-tag', i.isMafia ? 'bad' : 'good')}>{i.isMafia ? t('MAFIA') : t('NOT MAFIA')}</span>
           </div>
         ))}
       </div>
@@ -212,18 +224,18 @@ export function Dawn({ v }: { v: View }) {
   if (show && !revealed) {
     return (
       <div class="screen center dawn suspense">
-        <p class="kicker">Morning {v.round}</p>
+        <p class="kicker">{t('Morning {n}', { n: v.round })}</p>
         <Chest open={false} shake={show.revealAt - now < 2600} />
-        <h1 class="serif">The city wakes up…</h1>
-        <p class="muted">Who made it through the night?</p>
+        <h1 class="serif">{t('The city wakes up…')}</h1>
+        <p class="muted">{t('Who made it through the night?')}</p>
       </div>
     );
   }
 
   return (
     <div class={cls('screen dawn', show && 'revealed')}>
-      <PhaseHead icon="🌅" title={`Morning ${v.round}`} sub="The city wakes up…" />
-      {dayIn !== null && <div class="day-in">☀️ The day starts in {Math.ceil(dayIn / 1000)}s</div>}
+      <PhaseHead icon="🌅" title={t('Morning {n}', { n: v.round })} sub={t('The city wakes up…')} />
+      {dayIn !== null && <div class="day-in">☀️ {t('The day starts in {s}s', { s: Math.ceil(dayIn / 1000) })}</div>}
       <DeadBanner v={v} />
       {show ? (
         <div class="news">
@@ -231,17 +243,17 @@ export function Dawn({ v }: { v: View }) {
           {died.length === 0 ? (
             <>
               <div class="news-big good">
-                Nobody
+                {t('Nobody')}
                 <br />
-                died!
+                {t('died!')}
               </div>
-              <p class="news-sub">🕊️ Everyone made it through the night.</p>
+              <p class="news-sub">🕊️ {t('Everyone made it through the night.')}</p>
             </>
           ) : (
             died.map((id) => {
               const p = P[id];
               const you = id === v.me;
-              const name = you ? 'You' : (p?.name ?? '?');
+              const name = you ? t('You') : (p?.name ?? '?');
               return (
                 <div class="news-death">
                   {p && <Avatar p={p} size={84} />}
@@ -249,11 +261,11 @@ export function Dawn({ v }: { v: View }) {
                     {name}
                   </div>
                   <p class="news-sub">
-                    {you ? 'were killed tonight 💀' : 'was killed tonight 💀'}
+                    {you ? t('were killed tonight 💀') : t('was killed tonight 💀')}
                     {p?.role && (
                       <>
                         <br />
-                        {you ? 'You were' : 'They were'} the {ROLE_INFO[p.role].name}.
+                        {you ? t('You were the {role}.', { role: roleName(p.role) }) : t('They were the {role}.', { role: roleName(p.role) })}
                       </>
                     )}
                   </p>
@@ -265,17 +277,19 @@ export function Dawn({ v }: { v: View }) {
       ) : died.length === 0 ? (
         <div class="announce">
           <div class="big-emoji">🕊️</div>
-          <h2 class="serif">Nobody died tonight.</h2>
+          <h2 class="serif">{t('Nobody died tonight.')}</h2>
         </div>
       ) : (
-        died.map((id) => <DeathCard v={v} p={P[id]} text="was found dead." />)
+        died.map((id) => (
+          <DeathCard v={v} p={P[id]} line={(you, name) => (you ? t('You were found dead.') : t('{name} was found dead.', { name }))} />
+        ))
       )}
       <div class={cls('dawn-rest', show && 'fade-in')}>
         <Silenced v={v} />
         <InspectorNotes v={v} onlyRound={v.round} />
         <PeopleBoard v={v} />
       </div>
-      {v.hostId !== v.me && <div class="waiting-pill">The host will start the day</div>}
+      {v.hostId !== v.me && <div class="waiting-pill">{t('The host will start the day')}</div>}
     </div>
   );
 }
@@ -285,12 +299,12 @@ export function Dawn({ v }: { v: View }) {
 export function Day({ v }: { v: View }) {
   return (
     <div class="screen day">
-      <PhaseHead icon="☀️" title={`Day ${v.round}`} sub="Talk it out. Who’s lying?" v={v} big />
+      <PhaseHead icon="☀️" title={t('Day {n}', { n: v.round })} sub={t('Talk it out. Who’s lying?')} v={v} big />
       <DeadBanner v={v} />
       <Silenced v={v} />
       <InspectorNotes v={v} />
       <PeopleBoard v={v} />
-      <p class="hint small">Voting starts when the timer ends (or when the host starts it).</p>
+      <p class="hint small">{t('Voting starts when the timer ends (or when the host starts it).')}</p>
     </div>
   );
 }
@@ -312,37 +326,37 @@ function Judgment({ v }: { v: View }) {
   const spare = voters('spare');
   const living = alive(v).filter((x) => x.id !== id).length;
   const pick = (k: 'out' | 'spare') => canVote && send({ t: 'vote', target: myVote === k ? null : k });
-  const names = (list: string[]) => list.map((x) => (x === v.me ? 'You' : P[x]?.name)).join(', ');
+  const names = (list: string[]) => list.map((x) => (x === v.me ? t('You') : P[x]?.name)).join(t(', '));
   return (
     <div class="screen vote judgment">
       <PhaseHead
         icon="⚖️"
-        title="Final vote"
-        sub={accused ? 'The town is deciding about you.' : `Out or spare ${p?.name ?? '?'}? Tap to vote, tap again to cancel`}
+        title={t('Final vote')}
+        sub={accused ? t('The town is deciding about you.') : t('Out or spare {name}? Tap to vote, tap again to cancel', { name: p?.name ?? '?' })}
         v={v}
       />
       <DeadBanner v={v} />
       <div class="judge-who">
         {p && <Avatar p={p} size={84} />}
-        <h1 class="serif">{accused ? 'You' : p?.name}</h1>
-        <p class="muted">{accused ? 'You can’t vote on yourself.' : 'They had their say. Out only if more vote Out than Spare.'}</p>
+        <h1 class="serif">{accused ? t('You') : p?.name}</h1>
+        <p class="muted">{accused ? t('You can’t vote on yourself.') : t('They had their say. Out only if more vote Out than Spare.')}</p>
       </div>
       <div class="judge-btns">
         <button class={cls('jbtn out', myVote === 'out' && 'sel')} disabled={!canVote} onClick={() => pick('out')}>
           <span class="jicon">👎</span>
-          <b>Out</b>
+          <b>{t('Out')}</b>
           <span class="jcount">{out.length}</span>
           <small>{names(out)}</small>
         </button>
         <button class={cls('jbtn spare', myVote === 'spare' && 'sel')} disabled={!canVote} onClick={() => pick('spare')}>
           <span class="jicon">🙏</span>
-          <b>Spare</b>
+          <b>{t('Spare')}</b>
           <span class="jcount">{spare.length}</span>
           <small>{names(spare)}</small>
         </button>
       </div>
       <div class="progress-line">
-        {out.length + spare.length}/{living} voted
+        {t('{n}/{total} voted', { n: out.length + spare.length, total: living })}
       </div>
     </div>
   );
@@ -373,8 +387,8 @@ function PickVote({ v }: { v: View }) {
     <div class="screen vote">
       <PhaseHead
         icon="⚖️"
-        title={vt.revote ? 'Revote' : `Vote · Day ${v.round}`}
-        sub={vt.revote ? 'Only the tied players can be voted out' : 'Who goes out? Tap to vote, tap again to cancel'}
+        title={vt.revote ? t('Revote') : t('Vote · Day {n}', { n: v.round })}
+        sub={vt.revote ? t('Only the tied players can be voted out') : t('Who goes out? Tap to vote, tap again to cancel')}
         v={v}
       />
       <DeadBanner v={v} />
@@ -387,8 +401,8 @@ function PickVote({ v }: { v: View }) {
             <button class={cls('vrow', myVote === id && 'sel')} disabled={!canVote || self} onClick={() => voteFor(id)}>
               <Avatar p={P[id]!} size={40} />
               <span class="vname">
-                <b>{self ? 'You' : P[id]!.name}</b>
-                <span class="voters">{vs.map((x) => (x === v.me ? 'You' : P[x]?.name)).join(', ')}</span>
+                <b>{self ? t('You') : P[id]!.name}</b>
+                <span class="voters">{vs.map((x) => (x === v.me ? t('You') : P[x]?.name)).join(t(', '))}</span>
               </span>
               <span class="vcount">{vs.length}</span>
               <i class="vbar" style={`width:${(vs.length / max) * 100}%`} />
@@ -398,15 +412,15 @@ function PickVote({ v }: { v: View }) {
         <button class={cls('vrow skip', myVote === 'skip' && 'sel')} disabled={!canVote} onClick={() => voteFor('skip')}>
           <span class="avatar skip-av">∅</span>
           <span class="vname">
-            <b>Skip: nobody goes out</b>
-            <span class="voters">{voters('skip').map((x) => (x === v.me ? 'You' : P[x]?.name)).join(', ')}</span>
+            <b>{t('Skip: nobody goes out')}</b>
+            <span class="voters">{voters('skip').map((x) => (x === v.me ? t('You') : P[x]?.name)).join(t(', '))}</span>
           </span>
           <span class="vcount">{voters('skip').length}</span>
           <i class="vbar" style={`width:${(voters('skip').length / max) * 100}%`} />
         </button>
       </div>
       <div class="progress-line">
-        {cast}/{living} voted
+        {t('{n}/{total} voted', { n: cast, total: living })}
       </div>
     </div>
   );
@@ -423,24 +437,24 @@ export function Defense({ v }: { v: View }) {
   useEffect(() => {
     if (mine) navigator.vibrate?.([200, 100, 200]);
   }, [speaker]);
-  const names = d.tied.map((id) => (id === v.me ? 'you' : P[id]?.name ?? '?')).join(' and ');
+  const names = d.tied.map((id) => (id === v.me ? t('you') : P[id]?.name ?? '?')).join(t(' and '));
   return (
     <div class="screen defense">
       <PhaseHead
         icon="🎤"
-        title={d.trial ? 'Most votes: time to defend' : 'It’s a tie!'}
+        title={d.trial ? t('Most votes: time to defend') : t('It’s a tie!')}
         sub={
           d.trial
-            ? `${fmt(v.settings.defenseSec * 1000)} to defend themselves, then everyone votes Out or Spare.`
-            : `Each tied player gets ${fmt(v.settings.defenseSec * 1000)} to defend themselves, then everyone votes again.`
+            ? t('{time} to defend themselves, then everyone votes Out or Spare.', { time: fmt(v.settings.defenseSec * 1000) })
+            : t('Each tied player gets {time} to defend themselves, then everyone votes again.', { time: fmt(v.settings.defenseSec * 1000) })
         }
       />
       <Silenced v={v} />
       <div class={cls('stage', mine && 'mine')}>
         {sp && <Avatar p={sp} size={104} />}
-        <p class="kicker">{mine ? 'Your turn' : 'Now defending'}</p>
-        <h1 class="serif stage-name">{mine ? 'You' : sp?.name}</h1>
-        <p class="stage-line">{mine ? 'Convince them you’re innocent!' : 'Listen. No interrupting.'}</p>
+        <p class="kicker">{mine ? t('Your turn') : t('Now defending')}</p>
+        <h1 class="serif stage-name">{mine ? t('You') : sp?.name}</h1>
+        <p class="stage-line">{mine ? t('Convince them you’re innocent!') : t('Listen. No interrupting.')}</p>
         <Timer v={v} big />
       </div>
       <div class="def-order">
@@ -452,9 +466,15 @@ export function Defense({ v }: { v: View }) {
           return (
             <div class={cls('def-p', state)}>
               <Avatar p={p} size={34} />
-              <span>{id === v.me ? 'You' : p.name}</span>
+              <span>{id === v.me ? t('You') : p.name}</span>
               <small>
-                {state === 'hush' ? '🤐 silenced: can’t speak' : state === 'done' ? 'done' : state === 'now' ? '🎤 speaking' : 'next'}
+                {state === 'hush'
+                  ? t('🤐 silenced: can’t speak')
+                  : state === 'done'
+                    ? t('done')
+                    : state === 'now'
+                      ? t('🎤 speaking')
+                      : t('next')}
               </small>
             </div>
           );
@@ -462,8 +482,8 @@ export function Defense({ v }: { v: View }) {
       </div>
       <p class="hint small">
         {d.trial
-          ? `Then everyone votes Out or Spare on ${names}: out only if more vote Out.`
-          : `After the last one, everyone votes again: only ${names} can be voted out.`}
+          ? t('Then everyone votes Out or Spare on {names}: out only if more vote Out.', { names })
+          : t('After the last one, everyone votes again: only {names} can be voted out.', { names })}
       </p>
       <DeadBanner v={v} />
     </div>
@@ -478,7 +498,7 @@ export function Tie({ v }: { v: View }) {
   const tied = v.tie ?? [];
   return (
     <div class="screen center tie">
-      <PhaseHead icon="🤝" title="It’s a tie!" sub="The votes are split" />
+      <PhaseHead icon="🤝" title={t('It’s a tie!')} sub={t('The votes are split')} />
       <div class="tied">
         {tied.map((id) => (
           <div class="person">
@@ -490,14 +510,14 @@ export function Tie({ v }: { v: View }) {
       {isHost ? (
         <div class="stack wide">
           <button class="btn primary" onClick={() => send({ t: 'tie', decision: 'revote' })}>
-            Revote between them
+            {t('Revote between them')}
           </button>
           <button class="btn" onClick={() => send({ t: 'tie', decision: 'none' })}>
-            Nobody goes out
+            {t('Nobody goes out')}
           </button>
         </div>
       ) : (
-        <div class="waiting-pill">The host is deciding: revote, or nobody goes out.</div>
+        <div class="waiting-pill">{t('The host is deciding: revote, or nobody goes out.')}</div>
       )}
     </div>
   );
@@ -513,29 +533,29 @@ export function Suicide({ v }: { v: View }) {
   if (!mine) {
     return (
       <div class="screen center suicide">
-        <PhaseHead icon="💣" title="Last revenge" v={v} />
+        <PhaseHead icon="💣" title={t('Last revenge')} v={v} />
         <Avatar p={P[su.id]!} size={88} />
-        <h2 class="serif">{P[su.id]?.name} was the Suicide!</h2>
-        <p class="muted">They’re choosing who to take down with them…</p>
+        <h2 class="serif">{t('{name} was the Suicide!', { name: P[su.id]?.name ?? '?' })}</h2>
+        <p class="muted">{t('They’re choosing who to take down with them…')}</p>
       </div>
     );
   }
   const targets = alive(v).filter((p) => p.id !== v.me);
   return (
     <div class="screen suicide">
-      <PhaseHead icon="💣" title="You were voted out" sub="Choose someone to take down with you" v={v} />
+      <PhaseHead icon="💣" title={t('You were voted out')} sub={t('Choose someone to take down with you')} v={v} />
       <div class="grid">
-        {targets.map((t) => (
-          <button class={cls('tcard', pick === t.id && 'sel')} onClick={() => setPick(t.id)}>
-            <Avatar p={t} size={44} />
-            <span class="tname">{t.name}</span>
+        {targets.map((p) => (
+          <button class={cls('tcard', pick === p.id && 'sel')} onClick={() => setPick(p.id)}>
+            <Avatar p={p} size={44} />
+            <span class="tname">{p.name}</span>
           </button>
         ))}
       </div>
-      <p class="hint small">If time runs out, someone is picked at random.</p>
+      <p class="hint small">{t('If time runs out, someone is picked at random.')}</p>
       <ActionBar>
         <button class="btn primary blood" disabled={!pick} onClick={() => pick && send({ t: 'suicidePick', target: pick })}>
-          {pick ? `Take ${P[pick]?.name} with me` : 'Pick a player'}
+          {pick ? t('Take {name} with me', { name: P[pick]?.name ?? '?' }) : t('Pick a player')}
         </button>
       </ActionBar>
     </div>
@@ -549,32 +569,36 @@ export function Verdict({ v }: { v: View }) {
   const P = byId(v);
   return (
     <div class="screen verdict">
-      <PhaseHead icon="⚖️" title="The verdict" sub={`Day ${v.round}`} />
+      <PhaseHead icon="⚖️" title={t('The verdict')} sub={t('Day {n}', { n: v.round })} />
       <DeadBanner v={v} />
       {vd.out ? (
-        <DeathCard v={v} p={P[vd.out]} text="was voted out." />
+        <DeathCard v={v} p={P[vd.out]} line={(you, name) => (you ? t('You were voted out.') : t('{name} was voted out.', { name }))} />
       ) : vd.spared ? (
         <div class="announce">
           <div class="big-emoji">🙏</div>
-          <h2 class="serif">{vd.spared === v.me ? 'You were' : `${nameOf(v, vd.spared)} was`} spared.</h2>
-          <p class="muted">The defense worked: nobody goes out today.</p>
+          <h2 class="serif">{vd.spared === v.me ? t('You were spared.') : t('{name} was spared.', { name: nameOf(v, vd.spared) })}</h2>
+          <p class="muted">{t('The defense worked: nobody goes out today.')}</p>
         </div>
       ) : (
         <div class="announce">
           <div class="big-emoji">🫥</div>
-          <h2 class="serif">Nobody was voted out.</h2>
+          <h2 class="serif">{t('Nobody was voted out.')}</h2>
         </div>
       )}
       {vd.taken && (
         <DeathCard
           v={v}
           p={P[vd.taken]}
-          text={`was taken down by ${nameOf(v, vd.out)}.`}
-          sub={vd.random ? 'Picked at random: time ran out.' : undefined}
+          line={(you, name) =>
+            you
+              ? t('You were taken down by {by}.', { by: nameOf(v, vd.out) })
+              : t('{name} was taken down by {by}.', { name, by: nameOf(v, vd.out) })
+          }
+          sub={vd.random ? t('Picked at random: time ran out.') : undefined}
         />
       )}
       <PeopleBoard v={v} />
-      {v.hostId !== v.me && <div class="waiting-pill">Night falls when the host is ready</div>}
+      {v.hostId !== v.me && <div class="waiting-pill">{t('Night falls when the host is ready')}</div>}
     </div>
   );
 }
@@ -585,13 +609,15 @@ function logLine(v: View, e: LogEntry): string {
   const n = nameOf(v, e.id);
   switch (e.kind) {
     case 'night':
-      return `Night ${e.round}: ${n} was killed`;
+      return t('Night {n}: {name} was killed', { n: e.round, name: n });
     case 'vote':
-      return `Day ${e.round}: ${n} was voted out`;
+      return t('Day {n}: {name} was voted out', { n: e.round, name: n });
     case 'suicide':
-      return `Day ${e.round}: ${nameOf(v, e.by)} took ${n} down${e.random ? ' (random)' : ''}`;
+      return e.random
+        ? t('Day {n}: {by} took {name} down (random)', { n: e.round, by: nameOf(v, e.by), name: n })
+        : t('Day {n}: {by} took {name} down', { n: e.round, by: nameOf(v, e.by), name: n });
     case 'left':
-      return `Round ${e.round}: ${n} left the game`;
+      return t('Round {n}: {name} left the game', { n: e.round, name: n });
   }
 }
 
@@ -609,9 +635,9 @@ export function GameOver({ v }: { v: View }) {
     <div class={cls('final', won && 'won', !p.alive && 'dead')} style={p.role ? `--accent:${ROLE_COLOR[p.role]}` : ''}>
       <Avatar p={p} size={48} />
       <span class="final-name">
-        <b>{p.id === v.me ? `${p.name} (you)` : p.name}</b>
+        <b>{p.id === v.me ? t('{name} (you)', { name: p.name }) : p.name}</b>
         <small>
-          {p.role ? ROLE_INFO[p.role].name : '?'} · {p.alive ? 'survived' : p.left ? 'left' : 'dead'}
+          {p.role ? roleName(p.role) : '?'} · {p.alive ? t('survived') : p.left ? t('left') : t('dead')}
         </small>
       </span>
     </div>
@@ -619,25 +645,25 @@ export function GameOver({ v }: { v: View }) {
   return (
     <div class="screen gameover">
       <div class={cls('winner', jesterWon ? 'jester' : mafiaWon ? 'mafia' : 'town')}>
-        <small>Game over</small>
-        <h1 class="serif">{jesterWon ? 'The Jester wins! 🃏' : mafiaWon ? 'The Mafia wins' : 'The Town wins'}</h1>
+        <small>{t('Game over')}</small>
+        <h1 class="serif">{jesterWon ? t('The Jester wins! 🃏') : mafiaWon ? t('The Mafia wins') : t('The Town wins')}</h1>
         <p>
           {jesterWon
-            ? 'The town voted out the Jester, exactly what they wanted. Everyone else loses.'
+            ? t('The town voted out the Jester, exactly what they wanted. Everyone else loses.')
             : mafiaWon
-              ? 'The family took over the city.'
-              : 'Every member of the family is gone.'}
+              ? t('The family took over the city.')
+              : t('Every member of the family is gone.')}
         </p>
       </div>
       <div class="card">
-        <h3>Winners</h3>
+        <h3>{t('Winners')}</h3>
         {winners.map((p) => row(p, true))}
-        {losers.length > 0 && <h3 class="mt">Losers</h3>}
+        {losers.length > 0 && <h3 class="mt">{t('Losers')}</h3>}
         {losers.map((p) => row(p, false))}
       </div>
       {v.log.length > 0 && (
         <div class="card">
-          <h3>What happened</h3>
+          <h3>{t('What happened')}</h3>
           <ol class="log">
             {v.log.map((e) => (
               <li>{logLine(v, e)}</li>
@@ -648,10 +674,10 @@ export function GameOver({ v }: { v: View }) {
       <ActionBar>
         {isHost ? (
           <button class="btn primary" onClick={() => send({ t: 'next' })}>
-            Play again
+            {t('Play again')}
           </button>
         ) : (
-          <div class="waiting-pill">Waiting for the host to start a new game…</div>
+          <div class="waiting-pill">{t('Waiting for the host to start a new game…')}</div>
         )}
       </ActionBar>
     </div>

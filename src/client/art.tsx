@@ -1,5 +1,6 @@
 // Film-noir character art drawn as SVG. If you drop a real image at
 // public/art/<role>.png (e.g. public/art/mafia.png) it replaces the drawing automatically.
+import { getLang, t } from './i18n';
 import type { JSX } from 'preact';
 import { useId, useState } from 'preact/hooks';
 import type { Role } from '../shared/types';
@@ -630,6 +631,7 @@ export function RoleSvg({ role, detail }: { role: Role; detail?: boolean }) {
 /** Back of a role card (before it's flipped). */
 export function CardBack() {
   const gold = '#d4af37';
+  const ar = getLang() === 'ar';
   return (
     <svg viewBox="0 0 300 460" preserveAspectRatio="xMidYMid slice" class="role-svg" aria-hidden="true">
       <rect width="300" height="460" fill="#0c0b10" />
@@ -649,11 +651,11 @@ export function CardBack() {
         <path d={BRIM} />
       </g>
       <path d={BAND} transform="translate(0 32)" fill="#0c0b10" opacity="0.6" />
-      <text x="150" y="348" text-anchor="middle" fill={gold} font-family="'Playfair Display', Georgia, serif" font-weight="900" font-size="34" letter-spacing="8">
-        MAFIA
+      <text x="150" y="348" text-anchor="middle" fill={gold} font-family="'Playfair Display', 'Amiri', Georgia, serif" font-weight="900" font-size="34" letter-spacing={ar ? 0 : 8}>
+        {t('MAFIA')}
       </text>
-      <text x="150" y="378" text-anchor="middle" fill={gold} opacity="0.7" font-family="Inter, sans-serif" font-size="11" letter-spacing="4">
-        TAP TO REVEAL
+      <text x="150" y="378" text-anchor="middle" fill={gold} opacity="0.7" font-family="Inter, 'Cairo', sans-serif" font-size={ar ? 14 : 11} letter-spacing={ar ? 0 : 4}>
+        {t('TAP TO REVEAL')}
       </text>
     </svg>
   );

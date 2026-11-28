@@ -1,7 +1,8 @@
 // The red "You're dead" screen (the default for dead players; the host can switch dead
 // players to watching everything instead). It replaces every screen until the game ends.
 import { useEffect } from 'preact/hooks';
-import { ROLE_INFO, type View } from '../../shared/types';
+import type { View } from '../../shared/types';
+import { roleName, t } from '../i18n';
 import { send } from '../store';
 import { meOf, nameOf } from '../ui';
 
@@ -22,11 +23,11 @@ function howIDied(v: View): string {
   if (!e) return '';
   switch (e.kind) {
     case 'night':
-      return `The Mafia got you on night ${e.round}.`;
+      return t('The Mafia got you on night {n}.', { n: e.round });
     case 'vote':
-      return `The town voted you out on day ${e.round}.`;
+      return t('The town voted you out on day {n}.', { n: e.round });
     case 'suicide':
-      return `${nameOf(v, e.by)} took you down with them on day ${e.round}.`;
+      return t('{name} took you down with them on day {n}.', { name: nameOf(v, e.by), n: e.round });
     case 'left':
       return '';
   }
@@ -91,26 +92,26 @@ export function DeathScreen({ v }: { v: View }) {
       <div class="dead-bg" aria-hidden="true" />
       <div class="dead-flash" aria-hidden="true" />
       <DeathLogo />
-      <h1 class="dead-title">You’re dead</h1>
+      <h1 class="dead-title">{t('You’re dead')}</h1>
       {how && <p class="dead-how">{how}</p>}
-      {me.role && <p class="dead-role">You were the {ROLE_INFO[me.role].name}.</p>}
+      {me.role && <p class="dead-role">{t('You were the {role}.', { role: roleName(me.role) })}</p>}
       <p class="dead-rules">
-        You can’t do anything for the rest of the game.
+        {t('You can’t do anything for the rest of the game.')}
         <br />
-        No talking, no hints, no voting.
+        {t('No talking, no hints, no voting.')}
       </p>
       {isHost && v.phase === 'tie' && (
         <div class="stack wide">
-          <p class="dead-rules">It’s a tie. You’re still the host:</p>
+          <p class="dead-rules">{t('It’s a tie. You’re still the host:')}</p>
           <button class="btn primary" onClick={() => send({ t: 'tie', decision: 'revote' })}>
-            Revote between them
+            {t('Revote between them')}
           </button>
           <button class="btn" onClick={() => send({ t: 'tie', decision: 'none' })}>
-            Nobody goes out
+            {t('Nobody goes out')}
           </button>
         </div>
       )}
-      {isHost && v.phase !== 'tie' && <p class="dead-host">You’re still the host: keep the game going with the bar above.</p>}
+      {isHost && v.phase !== 'tie' && <p class="dead-host">{t('You’re still the host: keep the game going with the bar above.')}</p>}
     </div>
   );
 }

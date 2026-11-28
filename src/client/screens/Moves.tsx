@@ -2,6 +2,7 @@
 // when you open it (the 📜 in the top bar).
 import { useState } from 'preact/hooks';
 import type { Move, TurnRole, View } from '../../shared/types';
+import { t } from '../i18n';
 import { Modal, nameOf } from '../ui';
 
 const ICON: Record<TurnRole, string> = {
@@ -13,47 +14,54 @@ const ICON: Record<TurnRole, string> = {
 };
 
 function who(v: View, id: string | null | undefined): string {
-  if (!id) return 'nobody';
-  return id === v.me ? 'yourself' : nameOf(v, id);
+  if (!id) return t('nobody');
+  return id === v.me ? t('yourself') : nameOf(v, id);
 }
 
 function nightLine(v: View, m: Move): { icon: string; text: string; sub?: string } {
-  const t = m.targets ?? [];
-  const insp = v.inspections.find((i) => i.round === m.round && i.target === t[0]);
+  const ts = m.targets ?? [];
+  const insp = v.inspections.find((i) => i.round === m.round && i.target === ts[0]);
   switch (m.who) {
     case 'mafia':
       return {
         icon: ICON.mafia,
-        text: `You voted to kill ${who(v, t[0])}${m.random ? ' (picked at random: time ran out)' : ''}.`,
-        sub: m.family ? `The family went for ${who(v, m.family)}.` : undefined,
+        text: m.random
+          ? t('You voted to kill {name} (picked at random: time ran out).', { name: who(v, ts[0]) })
+          : t('You voted to kill {name}.', { name: who(v, ts[0]) }),
+        sub: m.family ? t('The family went for {name}.', { name: who(v, m.family) }) : undefined,
       };
     case 'healer':
-      return { icon: ICON.healer, text: `You protected ${who(v, t[0])}.` };
+      return { icon: ICON.healer, text: t('You protected {name}.', { name: who(v, ts[0]) }) };
     case 'inspector':
       return {
         icon: ICON.inspector,
-        text: `You checked ${who(v, t[0])}.`,
-        sub: insp ? (insp.isMafia ? 'Result: MAFIA' : 'Result: NOT MAFIA') : undefined,
+        text: t('You checked {name}.', { name: who(v, ts[0]) }),
+        sub: insp ? (insp.isMafia ? t('Result: MAFIA') : t('Result: NOT MAFIA')) : undefined,
       };
     case 'switcher':
-      return { icon: ICON.switcher, text: `You swapped ${who(v, t[0])} ⇄ ${who(v, t[1])}.` };
+      return { icon: ICON.switcher, text: t('You swapped {a} ⇄ {b}.', { a: who(v, ts[0]), b: who(v, ts[1]) }) };
     case 'blackmailer':
-      return { icon: ICON.blackmailer, text: `You silenced ${who(v, t[0])}.` };
+      return { icon: ICON.blackmailer, text: t('You silenced {name}.', { name: who(v, ts[0]) }) };
     default:
-      return { icon: '🌙', text: `You picked ${t.map((x) => who(v, x)).join(' and ')}.` };
+      return { icon: '🌙', text: t('You picked {names}.', { names: ts.map((x) => who(v, x)).join(t(' and ')) }) };
   }
 }
 
 function voteLine(v: View, m: Move): { icon: string; text: string } {
   if (m.stage === 'final') {
     const on = who(v, m.on);
-    const how = m.vote === 'out' ? 'Out' : m.vote === 'spare' ? 'Spare' : null;
-    return { icon: '⚖️', text: how ? `Final vote on ${on}: you voted ${how}.` : `Final vote on ${on}: you didn't vote.` };
+    const text =
+      m.vote === 'out'
+        ? t('Final vote on {name}: you voted Out.', { name: on })
+        : m.vote === 'spare'
+          ? t('Final vote on {name}: you voted Spare.', { name: on })
+          : t("Final vote on {name}: you didn't vote.", { name: on });
+    return { icon: '⚖️', text };
   }
-  const pre = m.stage === 'revote' ? 'Revote: ' : '';
-  if (!m.vote) return { icon: '🗳️', text: `${pre}You didn't vote.` };
-  if (m.vote === 'skip') return { icon: '🗳️', text: `${pre}You voted to skip (nobody out).` };
-  return { icon: '🗳️', text: `${pre}You voted for ${who(v, m.vote)}.` };
+  const pre = m.stage === 'revote' ? t('Revote: ') : '';
+  if (!m.vote) return { icon: '🗳️', text: pre + t("You didn't vote.") };
+  if (m.vote === 'skip') return { icon: '🗳️', text: pre + t('You voted to skip (nobody out).') };
+  return { icon: '🗳️', text: pre + t('You voted for {name}.', { name: who(v, m.vote) }) };
 }
 
 function Round({ v, round, moves }: { v: View; round: number; moves: Move[] }) {
@@ -61,7 +69,7 @@ function Round({ v, round, moves }: { v: View; round: number; moves: Move[] }) {
   const votes = moves.filter((m) => m.kind === 'vote');
   return (
     <div class="moves-round">
-      {night.length > 0 && <h3>Night {round}</h3>}
+      {night.length > 0 && <h3>{t('Night {n}', { n: round })}</h3>}
       {night.map((m) => {
         const l = nightLine(v, m);
         return (
@@ -74,7 +82,7 @@ function Round({ v, round, moves }: { v: View; round: number; moves: Move[] }) {
           </div>
         );
       })}
-      {votes.length > 0 && <h3>Day {round}</h3>}
+      {votes.length > 0 && <h3>{t('Day {n}', { n: round })}</h3>}
       {votes.map((m) => {
         const l = voteLine(v, m);
         return (
@@ -94,20 +102,20 @@ export function MovesModal({ v, onClose }: { v: View; onClose: () => void }) {
   const shown = all ? rounds : rounds.slice(0, 1);
   return (
     <Modal onClose={onClose}>
-      <h2>📜 Your last round</h2>
-      <p class="muted small">Only you can see this. Tap outside to close.</p>
+      <h2>📜 {t('Your last round')}</h2>
+      <p class="muted small">{t('Only you can see this. Tap outside to close.')}</p>
       {rounds.length === 0 ? (
-        <p>Nothing yet: your night picks and votes will show up here.</p>
+        <p>{t('Nothing yet: your night picks and votes will show up here.')}</p>
       ) : (
         shown.map((r) => <Round v={v} round={r} moves={v.moves.filter((m) => m.round === r)} />)
       )}
       {rounds.length > 1 && !all && (
         <button class="btn small ghost" onClick={() => setAll(true)}>
-          Show earlier rounds
+          {t('Show earlier rounds')}
         </button>
       )}
       <button class="btn" onClick={onClose}>
-        Close
+        {t('Close')}
       </button>
     </Modal>
   );

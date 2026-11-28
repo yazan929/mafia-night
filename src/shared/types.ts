@@ -52,6 +52,13 @@ const SFX: Record<TurnRole, SoundId> = {
   inspector: 'inspect',
 };
 
+/** How long a sound plays on every phone. Narrator lines come in English and Arabic (each phone
+ *  plays its own language's file, saved as ar_<name>), so the server waits for the longer one. */
+export function soundMs(id: SoundId): number {
+  const ar = (SOUND_MS as Record<string, number>)[`ar_${id}`];
+  return Math.max(SOUND_MS[id], ar ?? 0);
+}
+
 export function stepSound(part: NightPart, who: TurnRole | null): SoundId | null {
   if (part === 'intro') return 'v_night';
   if (part === 'outro') return 'v_morning';
